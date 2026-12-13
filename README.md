@@ -4,6 +4,7 @@
 
 Zezhong Li and Ling Wang · *Neurocomputing*, 682 (2026), 133453. [Read the paper](https://doi.org/10.1016/j.neucom.2026.133453) · [BibTeX](jt3d.bib)
 
+
 [English project page](https://lzz19980125.github.io/JT3D/) · [中文项目页](https://lzz19980125.github.io/JT3D/zh.html)
 
 JT3D estimates shared change points in third-order tensor time series using a segmented Gaussian model and an information gain criterion. This repository hosts the bilingual project website, including the methodology, 22 original figures, interactive experiments, benchmark tables and case studies. The figures and interactive examples run locally, with no build step or external JavaScript dependencies.
