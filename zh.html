@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JT3D · 三阶张量时间序列联合分段 | Neurocomputing 2026</title>
+  <meta name="description" content="JT3D 基于分段高斯模型与信息增益，对三阶张量时间序列进行联合分段，估计跨实例共享变点，并利用分段均值和相关矩阵分析共性模式及实例间差异。">
+  <meta name="citation_title" content="JT3D: Joint temporal segmentation for common pattern discovery in 3D tensor time series via segmented Gaussian modeling and information-gain">
+  <meta name="citation_author" content="Li, Zezhong">
+  <meta name="citation_author" content="Wang, Ling">
+  <meta name="citation_publication_date" content="2026/03/25">
+  <meta name="citation_journal_title" content="Neurocomputing">
+  <meta name="citation_volume" content="682">
+  <meta name="citation_firstpage" content="133453">
+  <meta name="citation_doi" content="10.1016/j.neucom.2026.133453">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="JT3D · 三阶张量时间序列联合分段">
+  <meta property="og:description" content="JT3D 基于分段高斯模型与信息增益，对三阶张量时间序列进行联合分段，估计跨实例共享变点，并利用分段均值和相关矩阵分析共性模式及实例间差异。">
+  <meta property="og:image" content="https://lzz19980125.github.io/JT3D/assets/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://lzz19980125.github.io/JT3D/zh.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://lzz19980125.github.io/JT3D/zh.html">
+  <link rel="alternate" hreflang="en" href="https://lzz19980125.github.io/JT3D/">
+  <link rel="alternate" hreflang="zh-CN" href="https://lzz19980125.github.io/JT3D/zh.html">
+  <link rel="alternate" hreflang="x-default" href="https://lzz19980125.github.io/JT3D/">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ScholarlyArticle", "headline": "JT3D: Joint temporal segmentation for common pattern discovery in 3D tensor time series via segmented Gaussian modeling and information-gain", "author": [{"@type": "Person", "name": "Zezhong Li", "url": "https://lzz19980125.github.io/"}, {"@type": "Person", "name": "Ling Wang"}], "datePublished": "2026-03-25", "identifier": "10.1016/j.neucom.2026.133453", "sameAs": "https://doi.org/10.1016/j.neucom.2026.133453", "isPartOf": {"@type": "PublicationVolume", "volumeNumber": "682", "isPartOf": {"@type": "Periodical", "name": "Neurocomputing"}}, "url": "https://lzz19980125.github.io/JT3D/zh.html", "inLanguage": "zh-CN", "image": "https://lzz19980125.github.io/JT3D/assets/preview.png"}</script>
+  <script defer src="assets/example.js"></script>
+  <script defer src="assets/tensor.js"></script>
+  <script defer src="assets/evidence.js"></script>
+  <script defer src="assets/series.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#method">跳转至研究方法</a>
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="identity"><a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="34" height="34">JT3D</a>
+<details id="contents">
+<summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>目录</summary>
+<div class="outline">
+<div><a href="#top">论文首页</a>
+<a href="#demo">联合分段示例</a>
+<a href="#abstract">摘要</a>
+<a href="#figures">插图索引</a></div>
+<div><a href="#motivation">研究动机</a>
+<a href="#prior">相关研究</a>
+<a href="#contributions">主要贡献</a></div>
+<div><a href="#method">研究方法</a>
+<a href="#definition">问题定义</a>
+<a href="#framework">总体框架</a>
+<a href="#likelihood">参数估计</a>
+<a href="#search">混合搜索</a>
+<a href="#gain">信息增益</a>
+<a href="#procedures">算法流程</a>
+<a href="#mocap">变点数估计示例</a>
+<a href="#interpretation">一致性分析</a></div>
+<div><a href="#results">实验设计与结果</a>
+<a href="#protocol">数据集与标注</a>
+<a href="#baselines">对比方法</a>
+<a href="#metrics">评价指标</a>
+<a href="#motion-results">动作捕捉序列</a>
+<a href="#other-results">其他基准数据</a>
+<a href="#tables">定量结果</a></div>
+<div><a href="#efficiency">计算效率</a>
+<a href="#runtime">运行时间</a>
+<a href="#scale">可扩展性</a>
+<a href="#lambda">参数敏感性</a></div>
+<div><a href="#cases">案例分析</a>
+<a href="#occupancy">室内占用状态</a>
+<a href="#exchange">汇率变化</a>
+<a href="#covid">搜索热度</a>
+<a href="#compare">相关矩阵</a>
+<a href="#tycho">疾病报告</a>
+<a href="#history">周报告病例数</a>
+<a href="#history-notes">分段统计特征</a></div>
+<div><a href="#robustness">鲁棒性与局限性</a>
+<a href="#stress">时间偏移实验</a>
+<a href="#limits">适用条件</a>
+<a href="#conclusion">结论与展望</a></div>
+<div><a href="#citation">论文引用</a>
+<a href="#bib">BibTeX</a></div></div>
+</details></div>
+      <nav id="nav" aria-label="章节导航"><a href="#motivation">动机</a>
+<a href="#method">方法</a>
+<a href="#results">实验</a>
+<a href="#efficiency">效率</a>
+<a href="#cases">案例</a>
+<a href="#robustness">鲁棒性</a>
+<a href="#citation">引用</a></nav>
+      <div class="tools">
+        <a class="other" href="https://lzz19980125.github.io/projects/#jt3d-project">项目列表 <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="language" href="index.html" lang="en"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>English</a>
+        <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      </div>
+    </div>
+  <div id="progress" aria-hidden="true"></div></header>
+  <main>
+    <section class="opening" aria-labelledby="title">
+      <div class="venue"><span>Neurocomputing</span> <b>2026</b></div>
+      <h1 id="title"><span><em>JT3D</em>：面向共性模式发现的</span><span>三阶张量时间序列联合分段</span><small>基于分段高斯建模与信息增益</small></h1>
+      <p class="byline"><a href="https://lzz19980125.github.io/">Zezhong Li</a><sup>1,*</sup> <a href="mailto:lingwang@ustb.edu.cn">Ling Wang</a><sup>2,*,†</sup></p>
+      <p class="schools"><span><sup>1</sup>天津大学</span> <span><sup>2</sup>北京科技大学</span></p>
+      <p class="credit"><span>* 同等贡献</span><span>† 通讯作者</span></p>
+      <div class="actions">
+        <a class="button primary" href="https://doi.org/10.1016/j.neucom.2026.133453"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7zm0 0v6h5m-11 4h8m-8 4h6"/></svg>论文原文<svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="button" href="#figures"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.6"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>论文插图</a>
+        <a class="button" href="#results"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h17M8 15v-5m5 5V4m5 11V8"/></svg>实验结果</a>
+        <a class="button" href="#citation"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h6v7l-3 5H4l3-5H4zM14 6h6v7l-3 5h-3l3-5h-3z"/></svg>BibTeX</a>
+      </div>
+    </section>
+
+    <figure class="teaser wide" id="demo">
+      <div class="surface">
+        <div class="teaser-head">
+          <div class="switch" id="mode" role="group" aria-label="分段方式"><button type="button" data-value="raw" aria-pressed="false">原始序列</button><button type="button" data-value="separate" aria-pressed="false">独立分段</button><button type="button" data-value="joint" aria-pressed="true">联合分段 · JT3D</button></div>
+          <button class="replay" id="replay"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6m-6 0a9 9 0 1 1 2 9"/></svg>搜索回放</button>
+        </div>
+        <div id="tensor"><img src="assets/tensor.svg" alt="三阶张量时间序列的联合分段，三个实例的共享变点为 73、156 和 241"></div>
+        <div class="key"><span class="v1">x₁</span><span class="v2">x₂</span><span class="v3">x₃</span><span class="boundary">变点</span><span class="shape">合成张量 · M × T × N = 3 × 320 × 3</span></div>
+        <div class="segment-read" id="segment-read" hidden>
+<div class="switch" id="slice" role="group" aria-label="分段区间"><button type="button" data-value="0">S1</button><button type="button" data-value="1">S2</button><button type="button" data-value="2">S3</button><button type="button" data-value="3">S4</button></div><span id="seg-info" aria-live="polite"></span></div>
+      </div>
+      <div aria-live="polite" class="teaser-caption" id="demo-caption"><strong>合成张量的联合分段结果。</strong> 在区间 [73, 156) 内，x₁ 与 x₂ 在实例 A、B 中呈正相关，在实例 C 中呈负相关。</div>
+      <details class="demo-note">
+<summary>合成数据与分段参数</summary>
+        <p>合成张量包含 3 个实例，每个实例由 3 个变量在 320 个时刻的观测值构成。独立分段与联合分段采用相同的分段高斯模型。联合分段在 λ = 1 下迭代 6 轮，相邻两轮信息增量之比在 K = 3 时达到最大值，对应的共享变点为 73、156 和 241。为比较两种方法估计的变点位置，独立分段对每个实例均取 K = 3。动态图展示联合分段前 3 轮的搜索结果。</p>
+      </details>
+    </figure>
+
+    <section class="intro reading prose" id="abstract">
+<h2>摘要</h2>
+<p>三阶张量时间序列（3D-TTS）由多个协同演化的多元时间序列实例构成，广泛存在于环境监测、公共卫生等领域。现有多元时间序列分段方法通常对各实例独立建模，所得变点的数目和位置可能因实例而异。分段边界的不一致限制了跨实例统计分析，也增加了识别系统整体状态变化的难度。</p>
+<p>本文提出基于分段高斯建模与信息增益的三阶张量时间序列联合分段方法 JT3D。该方法对所有实例采用相同的变点位置，分别估计各实例在每个时间段内的均值向量和协方差矩阵。JT3D 通过贪心插入和局部搜索优化变点位置，并依据相邻两轮信息增量的比值自适应确定变点数。在此基础上，通过比较各实例的分段均值和变量间相关结构，识别群体的共性演化模式及偏离该模式的实例。</p>
+<p>本文在 17 组多元时间序列和 5 组三阶张量时间序列上比较了 JT3D 与 7 种基线方法的分段性能。在 CMU MoCap 的 14 条动作捕捉序列上，JT3D 的容差 F1 分数和归一化平均绝对误差（MAE）分别为 <strong>0.9484</strong> 和 <strong>0.00991</strong>（逐序列平均），两项指标均在 8 种方法中排名第一。Google Trends 与 Project Tycho 的案例分析进一步揭示了不同国家和地区在相同时间区间内的共性模式及局部差异。</p>
+</section>
+<details class="directory medium" id="figures">
+<summary>论文插图索引 <span>01 – 22</span></summary>
+<div><a href="#fig-1"><span>01</span>独立分段、联合分段与跨实例分析</a>
+<a href="#fig-2"><span>02</span>分段高斯模型</a>
+<a href="#fig-3"><span>03</span>JT3D 联合分段与可解释性分析框架</a>
+<a href="#fig-4"><span>04</span>混合搜索策略</a>
+<a href="#fig-5"><span>05</span>容差 F1 分数与定位误差的互补性</a>
+<a href="#fig-6"><span>06</span>CMU MoCap 的容差 F1 分数</a>
+<a href="#fig-7"><span>07</span>CMU MoCap 的归一化 MAE</a>
+<a href="#fig-8"><span>08</span>单实例序列与三阶张量的容差 F1 分数</a>
+<a href="#fig-9"><span>09</span>单实例序列与三阶张量的归一化 MAE</a>
+<a href="#fig-10"><span>10</span>Google Trends 数据集上的运行时间</a>
+<a href="#fig-11"><span>11</span>序列长度 T 对运行时间的影响</a>
+<a href="#fig-12"><span>12</span>实例数 N 对运行时间的影响</a>
+<a href="#fig-13"><span>13</span>变量数 M 对运行时间的影响</a>
+<a href="#fig-14"><span>14</span>正则化参数 λ 对 MAE 的影响</a>
+<a href="#fig-15"><span>15</span>Occupancy 数据集的分段结果</a>
+<a href="#fig-16"><span>16</span>Exchange 数据集的分段结果</a>
+<a href="#fig-17"><span>17</span>Covid 数据集的联合分段结果</a>
+<a href="#fig-18"><span>18</span>各阶段的关键词均值与相关矩阵</a>
+<a href="#fig-19"><span>19</span>Project Tycho 数据集的分段结果</a>
+<a href="#fig-20"><span>20</span>Project Tycho 的分段均值与疾病间相关矩阵</a>
+<a href="#fig-21"><span>21</span>实例级随机扰动实验</a>
+<a href="#fig-22"><span>22</span>子群级系统性延迟实验</a></div>
+</details>
+<section class="chapter" id="motivation" aria-labelledby="motivation-title">
+<div class="section-title">
+<div class="kicker">01  ·  研究动机</div>
+<h2 id="motivation-title">三阶张量时间序列中的共性模式发现</h2></div>
+<div class="wide side">
+<figure class="paper-figure" id="fig-1">
+<a href="assets/figures/fig-1.png" data-figure="1" class="photo" aria-label="放大图 1 · 独立分段、联合分段与跨实例分析"><img loading="lazy" decoding="async" width="1320" height="2030" src="assets/figures/fig-1.png" alt="图 1 · 独立分段、联合分段与跨实例分析"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 1 · 独立分段、联合分段与跨实例分析</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-1.pdf">原图 PDF ↗</a></div>（a）独立分段产生的变点在时间上存在偏差。（b）联合分段对所有实例施加相同的时间边界。（c）比较同一时间段内的统计特征，识别偏离共性模式的实例。</figcaption>
+</figure>
+<div class="prose">
+<h3 id="problem">独立分段的时间对齐问题</h3>
+<p>在空气质量监测网络中，每个站点按小时记录多种污染物的浓度，形成一条多元时间序列。区域性污染过程可能同时影响多个站点，但各站点的浓度基线、响应幅度和局部波动存在差异。对各站点独立分段时，同一污染过程的起止时间可能对应不同的估计值。即使各站点的分段数相同，按序号对应的时间段也可能覆盖不同的观测时期。</p>
+<p>时间区间不一致时，站点间的均值差异可能同时反映空间异质性和观测时段的差异。若先对各站点的观测值取平均，方向相反的局部变化又可能相互抵消。图 1 所示的联合分段将时间边界作为所有实例的共享参数，同时保留各实例的观测值及变量间依赖关系，使跨实例统计比较具有一致的时间基准。</p>
+<h3 id="prior">现有分段方法的适用范围</h3>
+<p>基于聚类、形状匹配和表征学习的分段方法主要面向单个多元时间序列。部分张量分段方法针对稀疏事件数据，或允许不同实例子群具有各自的变点。本文以采样时刻一致的稠密实值张量为研究对象，旨在同时估计所有实例共享的变点数及变点位置。</p>
+</div></div>
+<div class="reading prose">
+<h3 id="contributions">主要贡献</h3>
+<ul class="contrib">
+<li><strong>三阶分段高斯模型</strong>通过共享变点划分时间维度，联合利用所有实例的观测数据估计变点位置。每个实例在各时间段内的统计特征由其均值向量和协方差矩阵表征。</li>
+<li><strong>自适应联合分段算法</strong>通过贪心插入和局部搜索优化正则化对数似然，以相邻两轮信息增量之比确定变点数，并采用即时编译加速候选变点的评估。</li>
+<li><strong>跨实例一致性分析</strong>通过比较各实例在同一时间段内的均值向量和相关矩阵，识别群体的共性模式及偏离该模式的实例。</li>
+</ul>
+</div>
+</section>
+<section class="chapter" id="method" aria-labelledby="method-title">
+<div class="section-title">
+<div class="kicker">02  ·  研究方法</div>
+<h2 id="method-title">基于分段高斯模型与信息增益的联合分段</h2></div>
+
+<div class="reading prose">
+<h3 id="definition">问题定义与符号约定</h3>
+<p>设三阶张量时间序列为 <i>𝓧 ∈ ℝ<sup>M × T × N</sup></i>，其中 <i>M</i>、<i>T</i> 和 <i>N</i> 分别表示变量数、时间序列长度和实例数。第 <i>n</i> 个实例对应多元时间序列 <i>X<sup>(n)</sup> ∈ ℝ<sup>M × T</sup></i>。联合分段旨在估计 <i>K</i> 个内部变点，将所有实例同步划分为 <i>K + 1</i> 个连续且互不重叠的时间段。计入序列的起止边界后，变点序列满足下列约束。</p>
+<div class="math single"><span>0 = b<sub>0</sub> &lt; b<sub>1</sub> &lt; ⋯ &lt; b<sub>K</sub> &lt; b<sub>K+1</sub> = T</span></div>
+<p>第 <i>k</i> 段记为 <i>S<sub>k</sub> = [b<sub>k−1</sub>, b<sub>k</sub>)</i>。分段高斯模型（SGM）假设对于给定的实例和时间段，段内各时刻的观测向量服从同一多元高斯分布，分布参数可随实例和时间段变化。因此，即使各变量的均值保持稳定，变量间协方差结构的变化仍可作为分段依据。当 <i>N = 1</i> 时，该问题退化为单实例多元时间序列分段。</p>
+</div>
+<figure class="paper-figure reading" id="fig-2">
+<a href="assets/figures/fig-2.png" data-figure="2" class="photo" aria-label="放大图 2 · 分段高斯模型"><img loading="lazy" decoding="async" width="1900" height="587" src="assets/figures/fig-2.png" alt="图 2 · 分段高斯模型"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 2 · 分段高斯模型</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-2.pdf">原图 PDF ↗</a></div>三个变点将六维时间序列划分为四段。各段分别由均值向量和协方差矩阵表征。</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="framework">JT3D 总体框架</h3>
+<p>JT3D 包括联合分段与可解释性分析两个阶段。第一阶段采用自顶向下的变点插入策略，依次求解不同变点数下的候选分段，并根据信息增益准则确定最终分段。第二阶段以共享变点为时间基准，比较各实例在同一时间段内的统计特征，分析这些特征在相邻时间段之间的变化。</p>
+</div>
+<figure class="paper-figure wide" id="fig-3">
+<a href="assets/figures/fig-3.png" data-figure="3" class="photo" aria-label="放大图 3 · JT3D 联合分段与可解释性分析框架"><img loading="lazy" decoding="async" width="2800" height="1227" src="assets/figures/fig-3.png" alt="图 3 · JT3D 联合分段与可解释性分析框架"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 3 · JT3D 联合分段与可解释性分析框架</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-3.pdf">原图 PDF ↗</a></div>以多国 Google Trends 搜索热度为例，左侧为三阶分段高斯建模、变点位置优化及变点数估计，右侧为分段均值和相关矩阵的跨实例比较。</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="likelihood">共享变点约束下的正则化极大似然估计</h3>
+<p>给定分段边界，设某一实例在区间 <i>S</i> 内有 <i>L</i> 个观测向量，<i>C</i> 为该区间内的经验协方差矩阵。在对数似然中引入精度矩阵迹的惩罚项后，均值向量 <i>μ</i> 和协方差矩阵 <i>Σ</i> 的闭式估计如下。为简化符号，省略实例与时间段的下标。</p>
+<div class="math"><span>μ = (1/L) ∑<sub>t ∈ S</sub> x<sub>t</sub> <span class="eqgap"></span> Σ = C + (λ/L) I</span><small>(6–8)</small></div>
+<p>当时间段长度小于变量数时，经验协方差矩阵可能奇异。正则项 <i>(λ/L) I</i> 对协方差矩阵的对角元素施加与段长成反比的修正，以提高短时间段内参数估计的数值稳定性。每个实例分别估计一个 <i>M × M</i> 协方差矩阵，因而不同实例可具有不同的变量间依赖结构。</p>
+<div class="math"><span>ψ = −½ [ L log det Σ + λ tr(Σ<sup>−1</sup>) ]</span><small>(10)</small></div>
+<div class="math"><span>max<sub>b</sub> ∑<sub>n=1</sub><sup>N</sup> ∑<sub>k=1</sub><sup>K+1</sup> ψ<sup>(n)</sup>(b<sub>k−1</sub>, b<sub>k</sub>)</span><small>(11)</small></div>
+<p>将参数估计代入正则化对数似然，略去与变点位置无关的常数项，得到单个实例在一个时间段内的目标函数值 <i>ψ</i>。式（11）对所有实例和时间段的目标函数值求和，并在共享边界的约束下优化变点位置。</p>
+</div>
+
+<div class="reading prose">
+<h3 id="search">贪心插入与局部搜索</h3>
+<p>从 <i>T − 1</i> 个候选位置中选取 <i>K</i> 个变点，可行分段数为 <i>C(T−1, K)</i>。为避免穷举全部组合，JT3D 交替执行贪心插入（GreedySearch）和局部搜索（LocalSearch）。设 <i>φ(a, b)</i> 为区间 [a, b) 内各实例的 <i>ψ</i> 之和。式（12）给出在候选位置 <i>t</i> 处分段后两个子区间的联合目标函数值。</p>
+<div class="math"><span>Score(t) = φ(a, t) + φ(t, b)</span><small>(12)</small></div>
+<ol class="steps">
+<li><strong>段内搜索。</strong>依次考察区间内的候选位置，增量更新左右子区间的一阶和二阶统计量，求得使 Score(t) 最大的候选变点 t*。</li>
+<li><strong>贪心插入。</strong>以 Δφ = Score(t*) − φ(a, b) 衡量各区间的目标函数增量，将增量最大的候选位置作为新的共享变点。</li>
+<li><strong>局部搜索。</strong>固定当前变点两侧的相邻边界，在二者限定的区间内重新估计变点位置。仅当联合目标函数值增大时才接受更新。</li>
+</ol></div>
+<figure class="paper-figure reading" id="fig-4">
+<a href="assets/figures/fig-4.png" data-figure="4" class="photo" aria-label="放大图 4 · 混合搜索策略"><img loading="lazy" decoding="async" width="1900" height="1205" src="assets/figures/fig-4.png" alt="图 4 · 混合搜索策略"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 4 · 混合搜索策略</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-4.pdf">原图 PDF ↗</a></div>（a）贪心搜索在每轮迭代中插入一个共享变点。（b）局部搜索在相邻边界限定的区间内重新优化已有变点的位置。</figcaption>
+</figure>
+
+<div class="reading prose">
+<p>当一轮局部搜索未改变任何变点位置时，单独移动任一变点均无法进一步提高目标函数值，当前分段达到单点调整意义下的局部最优。若迭代次数先达到上限，则不保证满足该条件。</p>
+<h3 id="gain">信息增益与变点数选择准则</h3>
+<p>设 <i>p<sub>m</sub></i> 为第 <i>m</i> 个变量在区间 <i>S</i> 内的观测值之和占该区间全部变量观测值总和的比例。式（16）和式（17）据此定义区间熵 <i>H(S)</i>。对于给定实例，分段前的序列熵与分段后各段熵的长度加权平均值之差为该实例的信息增益。对所有实例求和，得到包含 <i>K</i> 个共享变点的分段所对应的总信息增益 <i>ℓ<sub>K</sub></i>。</p>
+<div class="math"><span>H(S) = −∑<sub>m</sub> p<sub>m</sub> log p<sub>m</sub></span><small>(16)</small></div>
+<div class="math"><span>ℓ<sub>K</sub> = ∑<sub>n</sub> [ H(S<sup>(n)</sup>) − ∑<sub>k</sub> (L<sub>k</sub>/T) H(S<sub>k</sub><sup>(n)</sup>) ]</span><small>(15)</small></div>
+<p>由式（13）可知，将一个时间段进一步二分所产生的信息增量非负。本文采用肘点法，以第 <i>K</i> 次和第 <i>K + 1</i> 次分段的信息增量之比 <i>ρ<sub>K</sub></i> 衡量边际增益的相对变化。比值最大处对应边际增益相对降幅最大的候选分段。计算 <i>ρ<sub>K</sub></i> 需要第 <i>K + 1</i> 轮的结果，因此搜索结束后需回溯至 <i>K<sub>opt</sub></i> 对应的分段。</p>
+<div class="math"><span>K<sub>opt</sub> = arg max<sub>K</sub> ρ<sub>K</sub> <span class="eqgap"></span> ρ<sub>K</sub> = <span class="fraction"><span>ℓ<sub>K</sub> − ℓ<sub>K−1</sub></span><span>ℓ<sub>K+1</sub> − ℓ<sub>K</sub></span></span></span><small>(14)</small></div>
+</div>
+<div class="reading algorithms">
+      <h3 id="procedures">联合分段算法</h3>
+      <div class="algo">
+        <b>算法 1  ·  给定区间内的贪心搜索（GreedySearch）</b>
+        <ol>
+<li>给定区间 [a, b)，初始化各实例在候选变点两侧的统计量。</li>
+        <li>对 t = a + 1, …, b − 1，更新两个子区间的统计量，按式（12）计算 Score(t)。</li>
+        <li>返回区间内的最优候选位置 t* 及相应的目标函数增量 Δφ。</li>
+</ol>
+      </div>
+      <div class="algo">
+        <b>算法 2  ·  JT3D 联合分段与变点数估计</b>
+        <ol>
+<li>初始化边界集合 {0, T}，令未分段序列的总信息增益 ℓ₀ = 0。</li>
+        <li>对每个现有时间段执行算法 1，插入使联合目标函数增量最大的候选变点，按时间顺序更新边界集合。</li>
+        <li>在相邻边界之间逐一优化已有变点，直至位置不再变化或达到局部搜索迭代上限。记录本轮分段及 ℓ<sub>K</sub>，重复插入与局部搜索直至 K = K<sub>max</sub>。</li>
+        <li>对 K = 1, …, K<sub>max</sub> − 1，依据式（14）计算 ρ<sub>K</sub>，返回 K<sub>opt</sub> 及对应的共享变点集合。</li>
+</ol>
+      </div>
+    </div>
+    <div class="medium experiment" id="mocap">
+        <div class="exp-head">
+          <div>
+<p class="kicker">CMU MoCap · 86_01</p>
+<h3>基于信息增益的变点数估计</h3></div>
+          <span class="equation" aria-label="rho K = (l K − l K-1) / (l K+1 − l K)">ρ<sub>K</sub> = <span class="fraction"><span>ℓ<sub>K</sub> − ℓ<sub>K−1</sub></span><span>ℓ<sub>K+1</sub> − ℓ<sub>K</sub></span></span></span>
+        </div>
+        <p>在 CMU MoCap 序列 86_01 的 14 组候选分段中，信息增量比 ρ<sub>K</sub> 在 K = 6 时达到最大值 3.574。相应的 6 个变点将序列划分为 7 个动作片段。所有估计变点均落在各自的容差窗口内，绝对定位偏差介于 6 帧和 94 帧之间。</p>
+        <div class="bar-axis"><span>ρ</span><span>K</span>
+<div class="yaxis"><i>4</i><i>3</i><i>2</i><i>1</i><i>0</i></div>
+<div id="bars" role="group" aria-label="变点数"></div>
+        </div>
+<div class="readout"><span id="ratio" aria-live="polite"></span><button id="peak"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6m-6 0a9 9 0 1 1 2 9"/></svg>定位峰值</button></div>
+        <div id="timelines"></div>
+<div id="deviations"></div>
+        <p id="candidate"></p>
+        <p class="source">图中三条曲线分别对应第 9、31 和 52 通道。各通道的观测值经标准化后，每 6 帧取一次平均值。估计变点的定位偏差以帧为单位，负值表示其位置早于最近的参考变点。蓝色和橙色分别表示估计位置位于容差窗口内和窗口外。</p>
+<p class="source">序列 86_01 共 4,579 帧，每帧含 62 个变量。该示例设 λ = 0.01，执行 15 轮搜索，依据式（14）离线计算前 14 轮的增量比。阴影区域表示以参考变点为中心、半径为 0.025T 的容差窗口。</p>
+      </div>
+    
+<div class="reading prose">
+<aside class="insight"><b>变点定位偏差。</b>当 K = 6 时，第 5 个估计变点位于第 3,106 帧，较第 3,200 帧的参考变点提前 94 帧。该偏差小于约 114 帧的容差半径，因而这一估计满足 F1 分数的匹配条件。计算 MAE 时仍计入 94 帧的绝对偏差。</aside>
+<h3 id="interpretation">分段统计特征与跨实例一致性分析</h3>
+<p>对于第 <i>n</i> 个实例的第 <i>k</i> 段，均值向量 <i>μ</i> 表征各变量在该阶段的平均水平，协方差矩阵 <i>Σ</i> 经标准化后得到相关矩阵 <i>R</i>。其中，<i>R<sub>ij</sub></i> 表示变量 <i>i</i> 与 <i>j</i> 在该段内的相关系数。</p>
+<div class="math"><span>R<sub>ij</sub> = Σ<sub>ij</sub> / √(Σ<sub>ii</sub> Σ<sub>jj</sub>)</span><small>(18)</small></div>
+<p>若多数实例在相邻时间段内呈现相似的均值变化或相关结构变化，则相应的共享变点可表征群体状态的转变。个别实例偏离这一演化趋势的程度反映了实例间的异质性。本文采用定性比较，未设定判别实例一致性的固定阈值。</p>
+</div>
+</section>
+<section class="chapter" id="results" aria-labelledby="results-title">
+<div class="section-title">
+<div class="kicker">03  ·  定量实验</div>
+<h2 id="results-title">实验设置与分段精度评价</h2></div>
+
+<div class="reading prose">
+<h3 id="protocol">数据集与分段参考标注</h3>
+<p>定量实验包含 22 组真实数据。其中，CMU MoCap 数据集包含第 86 号受试者的 14 条动作捕捉序列，每帧记录 62 个自由度。Flus、Occupancy 和 Exchange 分别记录流感相关指标、办公室环境参数和汇率。其余 5 组为 Google Trends 三阶张量时间序列，每组包括 10 个国家，变量为相应主题下不同关键词的搜索热度。</p>
+<p>CMU MoCap、Flus 和 Occupancy 采用数据集原有的分段标注。Exchange 的参考变点依据金融事件发生时间与序列时间索引的对应关系确定。5 组 Google Trends 张量缺少人工分段标注，采用 DMM 给出的变点作为伪标签。Project Tycho 仅用于探索性案例分析，不计入定量实验。</p>
+</div>
+<details class="more reading">
+<summary>表 2 · 22 组数据的维度、参考变点数及标注来源</summary>
+<div class="tablewrap"><table class="spec"><thead>
+<tr><th>数据集</th><th>T</th><th>M</th><th>N</th><th>K</th><th>标注来源</th></tr></thead><tbody>
+<tr><th scope="row">86_01</th><td>4,579</td><td>62</td><td>1</td><td>6</td><td>原始标注</td></tr>
+<tr><th scope="row">86_02</th><td>10,617</td><td>62</td><td>1</td><td>9</td><td>原始标注</td></tr>
+<tr><th scope="row">86_03</th><td>8,401</td><td>62</td><td>1</td><td>8</td><td>原始标注</td></tr>
+<tr><th scope="row">86_04</th><td>10,078</td><td>62</td><td>1</td><td>9</td><td>原始标注</td></tr>
+<tr><th scope="row">86_05</th><td>8,340</td><td>62</td><td>1</td><td>10</td><td>原始标注</td></tr>
+<tr><th scope="row">86_06</th><td>9,939</td><td>62</td><td>1</td><td>11</td><td>原始标注</td></tr>
+<tr><th scope="row">86_07</th><td>8,702</td><td>62</td><td>1</td><td>9</td><td>原始标注</td></tr>
+<tr><th scope="row">86_08</th><td>9,206</td><td>62</td><td>1</td><td>10</td><td>原始标注</td></tr>
+<tr><th scope="row">86_09</th><td>4,794</td><td>62</td><td>1</td><td>5</td><td>原始标注</td></tr>
+<tr><th scope="row">86_10</th><td>7,583</td><td>62</td><td>1</td><td>5</td><td>原始标注</td></tr>
+<tr><th scope="row">86_11</th><td>5,674</td><td>62</td><td>1</td><td>6</td><td>原始标注</td></tr>
+<tr><th scope="row">86_12</th><td>8,856</td><td>62</td><td>1</td><td>7</td><td>原始标注</td></tr>
+<tr><th scope="row">86_13</th><td>6,228</td><td>62</td><td>1</td><td>9</td><td>原始标注</td></tr>
+<tr><th scope="row">86_14</th><td>6,055</td><td>62</td><td>1</td><td>6</td><td>原始标注</td></tr>
+<tr><th scope="row">Flus</th><td>472</td><td>4</td><td>1</td><td>2</td><td>原始标注</td></tr>
+<tr><th scope="row">Occupancy</th><td>2,275</td><td>5</td><td>1</td><td>2</td><td>原始标注</td></tr>
+<tr><th scope="row">Exchange</th><td>7,588</td><td>7</td><td>1</td><td>1</td><td>事件参考</td></tr>
+<tr><th scope="row">E-commerce</th><td>1,796</td><td>11</td><td>10</td><td>9</td><td>DMM</td></tr>
+<tr><th scope="row">VoD</th><td>1,796</td><td>8</td><td>10</td><td>1</td><td>DMM</td></tr>
+<tr><th scope="row">Sweets</th><td>1,796</td><td>9</td><td>10</td><td>8</td><td>DMM</td></tr>
+<tr><th scope="row">Covid</th><td>3,652</td><td>6</td><td>10</td><td>3</td><td>DMM</td></tr>
+<tr><th scope="row">GAFAM</th><td>1,796</td><td>5</td><td>10</td><td>1</td><td>DMM</td></tr>
+</tbody></table></div>
+<p class="source">T、M 和 N 分别表示序列长度、变量数和实例数，K 表示内部参考变点数。单实例多元时间序列的 N 记为 1。</p>
+</details>
+<div class="reading prose">
+<h3 id="baselines">对比方法与参数设置</h3>
+<p>实验前对各变量进行 Z 分数标准化。JT3D 主实验的正则化参数 λ 设为 10，局部搜索的最大迭代次数设为 250。对于含可调参数的基线方法，以最小化 MAE 为目标进行人工调参。方法部分的 86_01 示例为单独运行的搜索过程，采用 λ = 0.01。</p>
+<ul class="contrib">
+<li><strong>AutoPlait</strong> 采用隐马尔可夫模型描述序列状态，依据最小描述长度（MDL）准则选择模型。<strong>TICC</strong> 通过 Toeplitz 矩阵刻画时间依赖及变量间依赖，依据贝叶斯信息准则（BIC）确定聚类数。</li>
+<li><strong>Time2State</strong> 利用滑动窗口和编码器提取时序状态表征。<strong>E2Usd</strong> 结合基于快速傅里叶变换的序列压缩与双视图嵌入检测变点。<strong>iCID</strong> 利用孤立分布核识别变化区间，并将区间中点作为变点估计值。</li>
+<li><strong>CubeMarker</strong> 将 AutoPlait 扩展至三阶张量时间序列。<strong>DMM</strong> 利用稀疏依赖网络描述各阶段的状态，并采用 MDL 准则确定分段数和聚类数。两种方法均可直接处理三阶张量，其余 5 种基线方法在张量实验中对各实例独立分段。</li>
+</ul>
+<aside class="insight">5 组 Google Trends 张量的精度指标衡量估计变点与 <b>DMM 伪标签</b>的一致程度。为避免循环评价，DMM 不参与这 5 组数据的分段精度比较，仍纳入运行时间和可扩展性实验。</aside>
+</div>
+<div class="wide side metric">
+<figure class="paper-figure" id="fig-5">
+<a href="assets/figures/fig-5.png" data-figure="5" class="photo" aria-label="放大图 5 · 容差 F1 分数与定位误差的互补性"><img loading="lazy" decoding="async" width="1320" height="1726" src="assets/figures/fig-5.png" alt="图 5 · 容差 F1 分数与定位误差的互补性"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 5 · 容差 F1 分数与定位误差的互补性</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-5.pdf">原图 PDF ↗</a></div>阴影表示参考变点的容差窗口。（a）与（d）的 F1 分数相同，但首个变点的定位误差不同。（b）和（c）分别对应过分段与欠分段。</figcaption>
+</figure>
+<div class="prose">
+<h3 id="metrics">分段精度评价指标</h3>
+<p><strong>容差 F1 分数</strong>用于评价变点检测的准确性和完整性。以每个参考变点为中心，取 0.025T 为时间容差半径。根据容差范围内的匹配结果统计正确检测数（TP）、误检数（FP）与漏检数（FN），计算精确率与召回率的调和平均值。</p>
+<div class="math"><span>F1 = 2TP / (2TP + FN + FP)</span><small>(19)</small></div>
+<p><strong>归一化平均绝对误差（MAE）</strong>衡量变点的定位精度。设估计变点为 e<sub>j</sub>，参考变点为 g<sub>i</sub>。对每个估计变点计算其与最近参考变点之间的绝对距离，将全部 q 个距离的均值除以序列长度 T。三阶张量的 MAE 为各实例归一化误差的平均值。</p>
+<div class="math"><span>MAE = (1/qT) ∑<sub>j</sub> min<sub>i</sub> |e<sub>j</sub> − g<sub>i</sub>|</span><small>(20)</small></div>
+<p>MAE 从估计变点出发计算距离，未检出的参考变点不直接产生误差项。F1 分数对漏检和误检敏感，但无法区分同一容差窗口内的不同定位偏差。两项指标分别反映变点检出情况与时间定位精度。</p>
+</div></div>
+<div class="reading prose">
+<h3 id="motion-results">CMU MoCap 动作捕捉序列的分段结果</h3>
+<p>根据表 3 和表 4，对 14 条序列的评价指标分别取算术平均值。JT3D 的平均 F1 分数为 0.9484，平均 MAE 为 0.00991，两项指标均排名第一。AutoPlait 的相应结果为 0.9032 和 0.01054，均排名第二。该实验中，JT3D 使用原始 62 维观测，AutoPlait 使用降维后的 4 维输入。</p>
+<p>JT3D 在 10 条序列上的 F1 分数达到最高值或并列最高值，其中 7 条序列的 F1 分数为 1。在 3 条序列上，JT3D 的 MAE 最低。部分基线方法存在明显的过分段现象。例如，86_03 和 86_14 的参考变点数分别为 8 和 6，TICC 在两条序列上均检出 49 个变点。</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-6">
+<a href="assets/figures/fig-6.png" data-figure="6" class="photo" aria-label="放大图 6 · CMU MoCap 的容差 F1 分数"><img loading="lazy" decoding="async" width="1900" height="760" src="assets/figures/fig-6.png" alt="图 6 · CMU MoCap 的容差 F1 分数"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 6 · CMU MoCap 的容差 F1 分数</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-6.pdf">原图 PDF ↗</a></div>横轴依次为 86_01 至 86_14 及其算术平均值。深蓝色柱表示 JT3D 的结果。</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-7">
+<a href="assets/figures/fig-7.png" data-figure="7" class="photo" aria-label="放大图 7 · CMU MoCap 的归一化 MAE"><img loading="lazy" decoding="async" width="1900" height="760" src="assets/figures/fig-7.png" alt="图 7 · CMU MoCap 的归一化 MAE"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 7 · CMU MoCap 的归一化 MAE</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-7.pdf">原图 PDF ↗</a></div>纵轴为对数刻度。JT3D 在 86_04、86_05 和 86_06 上取得最小 MAE。</figcaption>
+</figure>
+</div>
+
+<div class="reading prose">
+<h3 id="other-results">其他多元时间序列与 Google Trends 张量的分段结果</h3>
+<p>在 Occupancy 和 Exchange 上，JT3D 的 F1 分数均为 1，MAE 分别为 0.0028 和 0.0002。Flus 序列含有短时尖峰，AutoPlait 在该数据集上的 F1 分数为 1，MAE 为 0.0074，均优于 JT3D（0.5000、0.0338）。在 E-commerce 上，TICC 的 F1 分数为 0.9836，高于 JT3D 的 0.7000。</p>
+<p>在 Sweets 上，JT3D 的 F1 分数为 0.8000，高于 Time2State 的 0.7905。Time2State 的 MAE 为 0.0435，低于 JT3D 的 0.0614。VoD 和 GAFAM 各含 1 个参考变点。JT3D 在这两组数据上的 MAE 均为各方法中的最小值，但估计变点与参考变点的距离均超过 44.9 个时间步的容差半径，因此 F1 分数均为 0。</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-8">
+<a href="assets/figures/fig-8.png" data-figure="8" class="photo" aria-label="放大图 8 · 单实例序列与三阶张量的容差 F1 分数"><img loading="lazy" decoding="async" width="1900" height="845" src="assets/figures/fig-8.png" alt="图 8 · 单实例序列与三阶张量的容差 F1 分数"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 8 · 单实例序列与三阶张量的容差 F1 分数</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-8.pdf">原图 PDF ↗</a></div>前三组为 Flus、Occupancy 和 Exchange，后五组为 Google Trends 张量。红色叉号表示方法未产生有效分段。</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-9">
+<a href="assets/figures/fig-9.png" data-figure="9" class="photo" aria-label="放大图 9 · 单实例序列与三阶张量的归一化 MAE"><img loading="lazy" decoding="async" width="1900" height="845" src="assets/figures/fig-9.png" alt="图 9 · 单实例序列与三阶张量的归一化 MAE"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 9 · 单实例序列与三阶张量的归一化 MAE</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-9.pdf">原图 PDF ↗</a></div>纵轴采用对数刻度。AutoPlait 在部分数据集上未产生有效分段，图中未列出其跨数据集平均值。</figcaption>
+</figure>
+</div>
+
+<div class="reading prose">
+<h3 id="tables">各数据集的定量比较</h3>
+<p>表 3–5 汇总了各方法的估计变点数 K、容差 F1 分数和归一化 MAE。CMU MoCap 汇总项为 14 条序列的指标均值，单个数据集的结果保留原表精度。</p>
+</div>
+<div class="medium">
+        <div class="control-row">
+          <label for="dataset">数据集</label>
+          <select id="dataset">
+            <option value="-1">CMU MoCap · 14 条序列均值</option>
+            <optgroup label="CMU MoCap"><option value="0">86_01</option><option value="1">86_02</option><option value="2">86_03</option><option value="3">86_04</option><option value="4">86_05</option><option value="5">86_06</option><option value="6">86_07</option><option value="7">86_08</option><option value="8">86_09</option><option value="9">86_10</option><option value="10">86_11</option><option value="11">86_12</option><option value="12">86_13</option><option value="13">86_14</option></optgroup>
+            <optgroup label="MTS"><option value="14">Flus</option><option value="15">Occupancy</option><option value="16">Exchange</option></optgroup>
+            <optgroup label="3D-TTS"><option value="17">E-commerce</option><option value="18">VoD</option><option value="19">Sweets</option><option value="20">Covid</option><option value="21">GAFAM</option></optgroup>
+          </select>
+          <a class="text-link" href="assets/tables-3-5.csv" download><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>CSV</a>
+        </div>
+        <table class="ranking">
+          <caption class="sr-only">各方法的变点数估计与分段精度</caption>
+          <thead>
+<tr><th scope="col">方法</th><th scope="col">K</th><th scope="col">F1 ↑</th><th scope="col">MAE ↓</th></tr></thead>
+          <tbody id="scores">
+</tbody>
+        </table>
+        <p class="finding" id="result-note" aria-live="polite"></p>
+        <div class="notes">
+          <p><b>容差 F1 分数 ↑</b> 时间容差半径为 0.025T。K 为估计的内部变点数。</p>
+          <p><b>归一化 MAE ↓</b> 各估计变点与最近参考变点的平均绝对距离除以序列长度 T。</p>
+        </div>
+        <p class="source">数据来源为论文表 3–5。粗体标示各项指标的最优值，包括并列结果。N/A 表示未获得有效分段，横线表示该方法未纳入相应比较。</p>
+        <noscript>
+<p><a href="assets/tables-3-5.csv">表 3–5 实验数据（CSV）</a></p></noscript>
+        </div>
+</section>
+<section class="chapter" id="efficiency" aria-labelledby="efficiency-title">
+<div class="section-title">
+<div class="kicker">04  ·  性能分析</div>
+<h2 id="efficiency-title">计算复杂度、可扩展性与参数敏感性</h2></div>
+
+<div class="reading prose">
+<h3 id="runtime">真实三阶张量数据上的运行时间</h3>
+<p>JT3D 对全部实例执行一次联合变点搜索。遍历候选位置时，算法增量更新左右子区间的统计量，减少重复计算。实现采用 Numba 即时编译（JIT）加速 CPU 上的数值循环和矩阵运算。在 5 组 Google Trends 张量上，JT3D 的平均运行时间最短（图 10）。</p>
+<p>实验环境为 Windows 11 和 Python 3.9，处理器为 3.2 GHz Intel Core i9，内存为 64 GB。各方法采用不同的并行计算与硬件加速方案。图 10 报告各实现的总运行时间，未单独测量 JIT 编译带来的加速比。</p>
+</div>
+<figure class="paper-figure reading" id="fig-10">
+<a href="assets/figures/fig-10.png" data-figure="10" class="photo" aria-label="放大图 10 · Google Trends 数据集上的运行时间"><img loading="lazy" decoding="async" width="1900" height="845" src="assets/figures/fig-10.png" alt="图 10 · Google Trends 数据集上的运行时间"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 10 · Google Trends 数据集上的运行时间</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-10.pdf">原图 PDF ↗</a></div>纵轴为运行时间（秒），采用对数刻度。运行时间比较包含 JT3D 和全部 7 种基线方法。</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="scale">序列长度、实例数与变量数对计算复杂度的影响</h3>
+<p>设 K<sub>max</sub> 为候选变点数上限，i<sub>max</sub> 为局部搜索的最大迭代次数。利用累积和计算信息增益时，该部分的时间复杂度为 O(K<sub>max</sub>NM)。局部搜索中的重复矩阵运算决定了算法的总体时间复杂度上界。</p>
+<div class="math single"><span>O(K<sub>max</sub><sup>2</sup> i<sub>max</sub> N M<sup>3</sup> T)</span></div>
+<p>固定 K<sub>max</sub> 和 i<sub>max</sub> 后，时间复杂度上界随 T 和 N 分别线性增长。图 11–13 的合成实验分别考察 T、N 和 M 的影响，每次固定其余两个维度。在长序列上，采用 GPU 加速的 Time2State 与 E2Usd 的运行时间均低于 JT3D。在实例数 N 为 2 至 20 的实验中，JT3D 在各测试点的运行时间均最短。</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-11">
+<a href="assets/figures/fig-11.png" data-figure="11" class="photo" aria-label="放大图 11 · 序列长度 T 对运行时间的影响"><img loading="lazy" decoding="async" width="1900" height="1333" src="assets/figures/fig-11.png" alt="图 11 · 序列长度 T 对运行时间的影响"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 11 · 序列长度 T 对运行时间的影响</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-11.pdf">原图 PDF ↗</a></div>固定 N = M = 10，序列长度由 10,000 增至 100,000。横轴以 10,000 个时间步为单位。</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-12">
+<a href="assets/figures/fig-12.png" data-figure="12" class="photo" aria-label="放大图 12 · 实例数 N 对运行时间的影响"><img loading="lazy" decoding="async" width="1900" height="1328" src="assets/figures/fig-12.png" alt="图 12 · 实例数 N 对运行时间的影响"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 12 · 实例数 N 对运行时间的影响</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-12.pdf">原图 PDF ↗</a></div>固定 T = 10,000、M = 10，实例数由 2 增至 20。JT3D 的运行时间随实例数近似线性增长。</figcaption>
+</figure>
+</div>
+
+<div class="reading prose">
+<h3 id="lambda">协方差矩阵的估计与正则化</h3>
+<p>协方差矩阵的维度随变量数 M 增大，其分解运算的时间复杂度为 O(M³)。图 13 的实验范围为 2 至 10 个变量。对于高维短序列，较小的 λ 可能不足以缓解经验协方差矩阵的病态性，而过大的 λ 会削弱估计相关系数的绝对值。图 14 在 5 组张量数据上比较了不同 λ 对定位误差的影响，主实验据此取 λ = 10。</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-13">
+<a href="assets/figures/fig-13.png" data-figure="13" class="photo" aria-label="放大图 13 · 变量数 M 对运行时间的影响"><img loading="lazy" decoding="async" width="1900" height="1328" src="assets/figures/fig-13.png" alt="图 13 · 变量数 M 对运行时间的影响"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 13 · 变量数 M 对运行时间的影响</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-13.pdf">原图 PDF ↗</a></div>固定 T = 10,000、N = 10，单个实例的变量数由 2 增至 10。</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-14">
+<a href="assets/figures/fig-14.png" data-figure="14" class="photo" aria-label="放大图 14 · 正则化参数 λ 对 MAE 的影响"><img loading="lazy" decoding="async" width="1900" height="1255" src="assets/figures/fig-14.png" alt="图 14 · 正则化参数 λ 对 MAE 的影响"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 14 · 正则化参数 λ 对 MAE 的影响</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-14.pdf">原图 PDF ↗</a></div>在 0.01 至 100 之间按对数等距选取 5 个 λ 值。叉号表示相应参数下的协方差估计未满足正定性要求。</figcaption>
+</figure>
+</div>
+</section>
+<section class="chapter" id="cases" aria-labelledby="cases-title">
+<div class="section-title">
+<div class="kicker">05  ·  案例分析</div>
+<h2 id="cases-title">多元时间序列的状态转变与跨实例差异</h2></div>
+
+<div class="reading prose">
+<h3 id="occupancy">Occupancy 数据集的室内占用状态识别</h3>
+<p>Occupancy 数据集选取 2015 年 2 月 15 日至 17 日的连续观测记录，包含温度、相对湿度、光照强度、二氧化碳浓度和湿度比 5 个变量。办公室占用状态发生变化时，各传感器的响应幅度和持续时间存在差异。JT3D 检出的两个变点均落在参考标注的容差范围内。AutoPlait 未获得有效分段，TICC 和 CubeMarker 各检出 1 个变点，E2Usd 在单个变量的短时尖峰附近额外检出 1 个变点。</p>
+</div>
+<figure class="paper-figure wide" id="fig-15">
+<a href="assets/figures/fig-15.png" data-figure="15" class="photo" aria-label="放大图 15 · Occupancy 数据集的分段结果"><img loading="lazy" decoding="async" width="2800" height="543" src="assets/figures/fig-15.png" alt="图 15 · Occupancy 数据集的分段结果"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 15 · Occupancy 数据集的分段结果</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-15.pdf">原图 PDF ↗</a></div>红色虚线表示变点位置。（g）为 JT3D 的估计结果，（h）为无人、有人及再次无人三个阶段的参考标注。</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="exchange">Exchange 数据集的汇率结构变化</h3>
+<p>Exchange 数据集包含 7 个汇率变量，共 7,588 个时间步。本文依据数据集的时间索引，将 2008 年 4 月下旬对应的 t = 4,781 设为金融危机的事件参考点。JT3D 估计出 1 个变点，归一化 MAE 为 0.0002。该结果反映估计变点与所选事件参考点在时间上的接近程度，不能由此推断汇率变化与金融事件之间的因果关系。</p>
+</div>
+<figure class="paper-figure wide" id="fig-16">
+<a href="assets/figures/fig-16.png" data-figure="16" class="photo" aria-label="放大图 16 · Exchange 数据集的分段结果"><img loading="lazy" decoding="async" width="2800" height="558" src="assets/figures/fig-16.png" alt="图 16 · Exchange 数据集的分段结果"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 16 · Exchange 数据集的分段结果</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-16.pdf">原图 PDF ↗</a></div>（a）至（g）为各方法的估计变点。（h）标示依据 2008 年金融危机构造的事件参考点。</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="covid">Google Trends 搜索热度的跨国联合分段</h3>
+<p>Covid 数据集包含 10 个国家在 2013 至 2022 年间对 6 个关键词的逐日搜索热度，共 3,652 个时间步。JT3D 估计出 3 个共享变点，将观测期划分为疫情前、暴发期、常态化期和适应期。各国的分段统计量均在相同的观测区间内计算。</p>
+</div>
+<figure class="paper-figure wide" id="fig-17">
+<a href="assets/figures/fig-17.png" data-figure="17" class="photo" aria-label="放大图 17 · Covid 数据集的联合分段结果"><img loading="lazy" decoding="async" width="2800" height="966" src="assets/figures/fig-17.png" alt="图 17 · Covid 数据集的联合分段结果"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 17 · Covid 数据集的联合分段结果</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-17.pdf">原图 PDF ↗</a></div>图中选取美国、德国和巴西三个实例。红色虚线表示各方法识别的变点，独立分段得到的变点位置在国家间存在差异。</figcaption>
+</figure>
+
+<div class="reading prose">
+<p>图 18 以分段均值和相关矩阵描述各国搜索热度的演化特征。暴发期内，关键词 coronavirus 与 covid 的搜索热度在美国和英国呈正相关，相关系数分别为 0.44 和 0.53，在中国则接近于零（−0.06）。由此可见，在同一分段区间内，各国关键词间的相关结构仍存在差异。</p>
+</div>
+<figure class="paper-figure medium" id="fig-18">
+<a href="assets/figures/fig-18.png" data-figure="18" class="photo" aria-label="放大图 18 · 各阶段的关键词均值与相关矩阵"><img loading="lazy" decoding="async" width="2800" height="2346" src="assets/figures/fig-18.png" alt="图 18 · 各阶段的关键词均值与相关矩阵"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 18 · 各阶段的关键词均值与相关矩阵</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-18.pdf">原图 PDF ↗</a></div>（a）至（c）分别为美国、英国和中国。各行左侧为 6 个关键词的相对均值，右侧依时间顺序列出 4 个阶段的相关矩阵。</figcaption>
+</figure>
+
+<div class="reading prose">
+<aside class="insight"><b>图 18 的变量标注。</b>原图绘制脚本中后 4 个关键词的标签顺序与数据文件的列顺序不一致。图 18 保留论文原图，交互矩阵按原始 CSV 文件名匹配关键词并重新计算各项统计量。搜索热度反映公众关注程度，不能直接作为疾病发病率的度量。</aside>
+<h3 id="compare">分阶段的关键词相关性与相对均值</h3>
+</div>
+<div class="medium">
+        <div class="phases">
+<div class="switch" id="phase" role="group" aria-label="阶段"><button type="button" data-value="0" aria-pressed="false">疫情前</button><button type="button" data-value="1" aria-pressed="true">暴发期</button><button type="button" data-value="2" aria-pressed="false">常态化期</button><button type="button" data-value="3" aria-pressed="false">适应期</button></div></div>
+        <div id="covid-dates"></div>
+<p id="dates" class="dates"></p>
+        <div class="countries">
+          <div class="country"><select id="country-0" aria-label="国家 1"><option value="US" selected>美国 (US)</option><option value="GB" >英国 (GB)</option><option value="CN" >中国 (CN)</option><option value="JP" >日本 (JP)</option><option value="DE" >德国 (DE)</option><option value="IN" >印度 (IN)</option><option value="FR" >法国 (FR)</option><option value="BR" >巴西 (BR)</option><option value="IT" >意大利 (IT)</option><option value="CA" >加拿大 (CA)</option></select>
+<div id="heat-0"></div></div>
+<div class="country"><select id="country-1" aria-label="国家 2"><option value="US" >美国 (US)</option><option value="GB" selected>英国 (GB)</option><option value="CN" >中国 (CN)</option><option value="JP" >日本 (JP)</option><option value="DE" >德国 (DE)</option><option value="IN" >印度 (IN)</option><option value="FR" >法国 (FR)</option><option value="BR" >巴西 (BR)</option><option value="IT" >意大利 (IT)</option><option value="CA" >加拿大 (CA)</option></select>
+<div id="heat-1"></div></div>
+<div class="country"><select id="country-2" aria-label="国家 3"><option value="US" >美国 (US)</option><option value="GB" >英国 (GB)</option><option value="CN" selected>中国 (CN)</option><option value="JP" >日本 (JP)</option><option value="DE" >德国 (DE)</option><option value="IN" >印度 (IN)</option><option value="FR" >法国 (FR)</option><option value="BR" >巴西 (BR)</option><option value="IT" >意大利 (IT)</option><option value="CA" >加拿大 (CA)</option></select>
+<div id="heat-2"></div></div>
+        </div>
+        <div class="heat-key"><span>−1</span><i></i><span>+1</span> 相关系数 <b></b> 相对均值</div>
+        <p class="pair" id="pair" aria-live="polite"></p>
+        <p class="hint">矩阵行列编号与关键词列表一致。选定单元格对应的相关系数在三个国家间同步显示。</p>
+        <p class="source">统计区间由变点 2,571、2,778 和 3,323 确定。对于每个国家的每个关键词，分别对 4 个阶段的均值进行最小–最大归一化。条形长度表示该词在相应阶段的相对均值，取值范围为 [0, 1]。</p>
+      </div>
+      
+<div class="reading prose">
+<h3 id="tycho">Project Tycho 疾病报告序列的长期演化</h3>
+<p>Project Tycho 数据集包含 1950 至 2014 年间美国 57 个州及地区的 36 种传染病周报告病例数，共 3,370 周。DMM 识别的 3 个变点集中于观测期后段。JT3D 识别出 6 个共享变点，将完整序列划分为 7 个阶段。该数据集缺少官方分段标注，因此本文依据各阶段的报告病例数均值和疾病间相关矩阵，对分段结果进行探索性分析。</p>
+</div>
+<figure class="paper-figure wide" id="fig-19">
+<a href="assets/figures/fig-19.png" data-figure="19" class="photo" aria-label="放大图 19 · Project Tycho 数据集的分段结果"><img loading="lazy" decoding="async" width="2800" height="806" src="assets/figures/fig-19.png" alt="图 19 · Project Tycho 数据集的分段结果"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 19 · Project Tycho 数据集的分段结果</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-19.pdf">原图 PDF ↗</a></div>（a）为 DMM 的分段结果，（b）为 JT3D 的分段结果。图中列出得克萨斯州、加利福尼亚州和纽约州三个代表性实例。</figcaption>
+</figure>
+<div class="medium experiment" id="history">
+<div class="exp-head">
+<div>
+<p class="kicker">Project Tycho · 1950–2014</p>
+<h3>疾病周报告病例数与变点分布</h3></div></div>
+<div class="control-row"><label for="region">地区</label><select id="region"><option value="TX">得克萨斯州</option><option value="CA">加利福尼亚州</option><option value="NY">纽约州</option><option value="PR" selected>波多黎各</option><option value="UT">犹他州</option></select><label for="disease">指标</label><select id="disease"><option value="TOTAL">全部疾病</option><option value="POLIOMYELITIS" selected>脊髓灰质炎</option><option value="SMALLPOX">天花</option><option value="MEASLES">麻疹</option><option value="WHOOPING COUGH [PERTUSSIS]">百日咳</option><option value="MUMPS">流行性腮腺炎</option><option value="RUBELLA">风疹</option></select></div>
+<div id="typlot"></div>
+<div class="ty-ruler" id="ty-pick" role="group" aria-label="选择时段"><button type="button" data-value="0">S1</button><button type="button" data-value="1">S2</button><button type="button" data-value="2">S3</button><button type="button" data-value="3">S4</button><button type="button" data-value="4">S5</button><button type="button" data-value="5">S6</button><button type="button" data-value="6">S7</button></div>
+<p id="tyread" aria-live="polite"></p>
+<p class="source">曲线表示各观测窗口内的周均报告病例数。窗口长度不超过 13 周，且不跨越 JT3D 的分段边界。横轴年份为近似值，纵轴范围随所选序列调整。两种方法的变点均基于完整张量估计，不随所选地区或疾病而改变。</p>
+</div>
+<div class="reading prose">
+<h3 id="history-notes">分段统计特征及其历史背景</h3>
+<p>各阶段名称依据分段统计特征与同期历史资料事后确定。模型输入仅包含疾病报告序列。医疗政策、报告制度及监测技术的变化为分段结果提供历史背景，时间上的对应关系不构成因果证据。</p>
+</div>
+<ol class="reading epochs">
+<li id="stage1"><span>S1</span><b>基线期</b>
+<div>观测初期各类疾病的报告水平为分析后续阶段的均值变化提供基准。</div></li>
+<li id="stage2"><span>S2</span><b>脊髓灰质炎流行期</b>
+<div>波多黎各的脊髓灰质炎报告病例数相对均值升高，与 20 世纪 50 年代初的流行时期相符。</div></li>
+<li id="stage3"><span>S3</span><b>报告制度调整期</b>
+<div>加利福尼亚州的疾病间相关结构发生变化。1965 年美国医疗保障制度改革及其在各州的实施差异可能影响就医行为与病例报告的完整性。</div></li>
+<li id="stage4"><span>S4</span><b>常规接种政策调整期</b>
+<div>得克萨斯州天花报告病例数的相对均值接近零。该阶段与美国于 1971 至 1972 年间停止常规天花疫苗接种的时间相近。</div></li>
+<li id="stage5"><span>S5</span><b>相关结构变化期</b>
+<div>部分地区的相关矩阵出现较密集的非对角分块，表明多种疾病的报告病例数之间存在较强的相关性。</div></li>
+<li id="stage6"><span>S6</span><b>相对稳定期</b>
+<div>多个代表性地区的主要监测疾病报告病例数长期维持在较低水平，均值与方差相对稳定。</div></li>
+<li id="stage7"><span>S7</span><b>数字化监测期</b>
+<div>约自 2006 年起，犹他州的疾病间相关结构趋于复杂。同期，美国国家电子疾病监测系统（NEDSS）的推广改变了实验室数据的报告方式。</div></li>
+</ol>
+<figure class="paper-figure wide" id="fig-20">
+<a href="assets/figures/fig-20.png" data-figure="20" class="photo" aria-label="放大图 20 · Project Tycho 的分段均值与疾病间相关矩阵"><img loading="lazy" decoding="async" width="2800" height="2006" src="assets/figures/fig-20.png" alt="图 20 · Project Tycho 的分段均值与疾病间相关矩阵"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 20 · Project Tycho 的分段均值与疾病间相关矩阵</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-20.pdf">原图 PDF ↗</a></div>各行依次为波多黎各、加利福尼亚州、得克萨斯州和犹他州。雷达图展示 10 种变化较大的疾病的归一化均值，相关矩阵涵盖全部 36 种疾病。</figcaption>
+</figure>
+</section>
+<section class="chapter" id="robustness" aria-labelledby="robustness-title">
+<div class="section-title">
+<div class="kicker">06  ·  鲁棒性分析</div>
+<h2 id="robustness-title">时间偏移对联合分段精度的影响</h2></div>
+
+<div class="reading prose">
+<p>为考察实例间时间偏移对变点定位精度的影响，本文构造了两组受控实验。每组包含 10 个实例，每个实例有 10 个变量和 10,000 个时间步。基准变点设为 2,000、4,000、6,000 和 8,000。实验固定 K = 4、λ = 10，每种参数设置独立重复 20 次，均以未发生偏移的基准变点评价定位精度。</p>
+<h3 id="jitter">实例级随机扰动与子群级系统性延迟</h3>
+<p>随机扰动实验对每个实例的各基准变点独立施加服从离散均匀分布的偏移量 δ ∈ {−d, …, d}。系统性延迟实验将实例划分为两个子群，一个子群保持基准变点不变，另一个子群的全部变点统一延后 Δ。扰动半径 d 和延迟量 Δ 均由 0 增至 0.10T，步长为 0.01T。</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-21">
+<a href="assets/figures/fig-21.png" data-figure="21" class="photo" aria-label="放大图 21 · 实例级随机扰动实验"><img loading="lazy" decoding="async" width="1900" height="1096" src="assets/figures/fig-21.png" alt="图 21 · 实例级随机扰动实验"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 21 · 实例级随机扰动实验</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-21.pdf">原图 PDF ↗</a></div>横轴为扰动半径与序列长度之比。蓝线和红线分别表示平均 F1 分数（左轴）和平均 MAE（右轴），误差棒表示 95% 置信区间。</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-22">
+<a href="assets/figures/fig-22.png" data-figure="22" class="photo" aria-label="放大图 22 · 子群级系统性延迟实验"><img loading="lazy" decoding="async" width="1900" height="1124" src="assets/figures/fig-22.png" alt="图 22 · 子群级系统性延迟实验"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>图 22 · 子群级系统性延迟实验</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-22.pdf">原图 PDF ↗</a></div>两子群的实例数之比由 5∶5 变化至 9∶1。实线表示平均 F1 分数，虚线表示平均 MAE，误差棒表示 95% 置信区间。</figcaption>
+</figure>
+</div>
+<div class="medium experiment stress" id="stress">
+        <div class="control-row">
+          <div class="switch" id="shift" role="group" aria-label="时间偏移类型"><button type="button" data-value="jitter" aria-pressed="true">随机扰动</button><button type="button" data-value="group" aria-pressed="false">子群延迟</button></div>
+          <label id="ratio-row" hidden>未延迟组 / 延迟组 <select id="split"><option>5/5</option><option>6/4</option><option>7/3</option><option>8/2</option><option>9/1</option></select></label>
+        </div>
+        <div class="stress-plot" id="stress-plot"></div>
+        <div class="slide"><label id="offset-label" for="offset">扰动半径</label><input id="offset" type="range" min="0" max="10" value="4" step="1"><output id="percent" for="offset">4% T</output></div>
+        <div class="values" aria-live="polite"><span>F1 <strong id="f1"></strong></span><span>MAE <strong id="mae"></strong></span></div>
+        <p id="robust-note"></p>
+        <p class="source">曲线表示各偏移水平下 20 次独立实验的平均 F1 分数。图中列出所选偏移水平对应的平均 F1 分数和平均 MAE，图 21 和图 22 同时给出 95% 置信区间。</p>
+        </div>
+<div class="reading prose">
+<h3 id="limits">子群规模与共享变点估计的适用条件</h3>
+<p>当随机扰动半径由 0.04T 增至 0.10T 时，平均 F1 分数由 0.8875 降至 0.4125。在系统性延迟实验中，固定 Δ = 0.10T，未延迟子群与延迟子群的实例数之比为 9∶1 和 5∶5 时，平均 F1 分数分别为 1.0000 和 0.7000。当多数实例属于同一子群时，联合估计的变点位置更接近该子群的变点。当两个规模相近的子群具有持续的时间差异时，单一分段可能无法同时描述两组的演化过程。</p>
+<h3 id="conclusion">结论与研究展望</h3>
+<p>JT3D 通过联合建模估计三阶张量时间序列的共享变点，并保留各实例在不同阶段的均值和协方差结构。实验表明，在多数实例具有共同演化趋势的条件下，该方法能够识别群体状态转变，并为跨实例统计分析提供统一的时间区间。对于规模相近且变化不同步的子群，可进一步考虑分层建模或子群分段。</p>
+<p>后续研究将通过降维与结构化协方差建模降低高维矩阵运算开销，量化各变量和实例对变点估计的贡献，并将地理空间依赖纳入联合分段模型。针对突发性、重尾及非平稳序列，还需研究放宽段内高斯分布假设的非参数方法。</p>
+</div>
+</section>
+<section class="chapter" id="citation" aria-labelledby="citation-title">
+      <div class="section-title">
+<div class="kicker">论文引用</div>
+<h2 id="citation-title">BibTeX</h2></div>
+      <div class="medium">
+        <div class="publication"><span>投稿<b>2025.10.19</b></span><span>修订<b>2026.03.03</b></span><span>接收<b>2026.03.24</b></span><span>在线发表<b>2026.03.25</b></span></div>
+<div class="citation-block">
+          <div class="citation-head">
+            <a href="https://doi.org/10.1016/j.neucom.2026.133453">Neurocomputing 682 (2026) 133453 <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+            <button id="copy"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M14 6V3H3v11h3"/></svg><span>复制</span></button>
+            <a download href="jt3d.bib"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>.bib</a>
+          </div>
+          <pre id="bib">@article{LiWang2026JT3D,
+  author  = {Li, Zezhong and Wang, Ling},
+  title   = {{JT3D}: Joint temporal segmentation for common pattern discovery in {3D} tensor time series via segmented {Gaussian} modeling and information-gain},
+  journal = {Neurocomputing},
+  volume  = {682},
+  pages   = {133453},
+  year    = {2026},
+  doi     = {10.1016/j.neucom.2026.133453},
+  url     = {https://doi.org/10.1016/j.neucom.2026.133453}
+}</pre>
+          <span class="sr-only" id="copy-note" role="status"></span>
+        </div>
+        <p class="data">研究数据可向作者申请。 <a href="mailto:lizz1998@tju.edu.cn?subject=JT3D%20data%20request"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg> lizz1998@tju.edu.cn</a></p>
+      </div>
+    </section>
+  </main>
+  <footer><a href="https://lzz19980125.github.io/">Zezhong Li <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+<a href="#top">返回顶部 <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8 8 8m-8-8v16"/></svg></a></footer>
+  <dialog id="lightbox" aria-label="原始插图">
+    <form method="dialog"><strong id="lightbox-title"></strong><button type="button" id="zoom">放大</button><a id="original" target="_blank" rel="noopener">PDF ↗</a><a id="full" target="_blank" rel="noopener">原始尺寸<svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button aria-label="关闭"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
+    <div id="viewport"><img id="large" alt=""></div>
+    <div class="turn"><button id="backfig">← 上一张</button><span id="page-num" aria-live="polite"></span><button id="nextfig">下一张 →</button></div>
+  </dialog>
+</body>
+</html>

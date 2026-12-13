@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JT3D · Joint temporal segmentation of third-order tensor time series | Neurocomputing 2026</title>
+  <meta name="description" content="JT3D estimates shared change points in third-order tensor time series using segmented Gaussian models and information gain. Segment statistics characterize common patterns and differences across instances.">
+  <meta name="citation_title" content="JT3D: Joint temporal segmentation for common pattern discovery in 3D tensor time series via segmented Gaussian modeling and information-gain">
+  <meta name="citation_author" content="Li, Zezhong">
+  <meta name="citation_author" content="Wang, Ling">
+  <meta name="citation_publication_date" content="2026/03/25">
+  <meta name="citation_journal_title" content="Neurocomputing">
+  <meta name="citation_volume" content="682">
+  <meta name="citation_firstpage" content="133453">
+  <meta name="citation_doi" content="10.1016/j.neucom.2026.133453">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="JT3D · Joint temporal segmentation of third-order tensor time series">
+  <meta property="og:description" content="JT3D estimates shared change points in third-order tensor time series using segmented Gaussian models and information gain. Segment statistics characterize common patterns and differences across instances.">
+  <meta property="og:image" content="https://lzz19980125.github.io/JT3D/assets/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://lzz19980125.github.io/JT3D/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://lzz19980125.github.io/JT3D/">
+  <link rel="alternate" hreflang="en" href="https://lzz19980125.github.io/JT3D/">
+  <link rel="alternate" hreflang="zh-CN" href="https://lzz19980125.github.io/JT3D/zh.html">
+  <link rel="alternate" hreflang="x-default" href="https://lzz19980125.github.io/JT3D/">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ScholarlyArticle", "headline": "JT3D: Joint temporal segmentation for common pattern discovery in 3D tensor time series via segmented Gaussian modeling and information-gain", "author": [{"@type": "Person", "name": "Zezhong Li", "url": "https://lzz19980125.github.io/"}, {"@type": "Person", "name": "Ling Wang"}], "datePublished": "2026-03-25", "identifier": "10.1016/j.neucom.2026.133453", "sameAs": "https://doi.org/10.1016/j.neucom.2026.133453", "isPartOf": {"@type": "PublicationVolume", "volumeNumber": "682", "isPartOf": {"@type": "Periodical", "name": "Neurocomputing"}}, "url": "https://lzz19980125.github.io/JT3D/", "inLanguage": "en", "image": "https://lzz19980125.github.io/JT3D/assets/preview.png"}</script>
+  <script defer src="assets/example.js"></script>
+  <script defer src="assets/tensor.js"></script>
+  <script defer src="assets/evidence.js"></script>
+  <script defer src="assets/series.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#method">Skip to method</a>
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="identity"><a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="34" height="34">JT3D</a>
+<details id="contents">
+<summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>Contents</summary>
+<div class="outline">
+<div><a href="#top">Overview</a>
+<a href="#demo">Segmentation example</a>
+<a href="#abstract">Abstract</a>
+<a href="#figures">Figure index</a></div>
+<div><a href="#motivation">Motivation</a>
+<a href="#prior">Related work</a>
+<a href="#contributions">Contributions</a></div>
+<div><a href="#method">Methodology</a>
+<a href="#definition">Problem formulation</a>
+<a href="#framework">Framework</a>
+<a href="#likelihood">Parameter estimation</a>
+<a href="#search">Hybrid search</a>
+<a href="#gain">Information gain</a>
+<a href="#procedures">Algorithm</a>
+<a href="#mocap">Model selection</a>
+<a href="#interpretation">Cross-instance analysis</a></div>
+<div><a href="#results">Experiments</a>
+<a href="#protocol">Datasets</a>
+<a href="#baselines">Baselines</a>
+<a href="#metrics">Metrics</a>
+<a href="#motion-results">Motion capture</a>
+<a href="#other-results">Additional datasets</a>
+<a href="#tables">Tables 3–5</a></div>
+<div><a href="#efficiency">Efficiency</a>
+<a href="#runtime">Runtime</a>
+<a href="#scale">Scalability</a>
+<a href="#lambda">Sensitivity</a></div>
+<div><a href="#cases">Case studies</a>
+<a href="#occupancy">Occupancy</a>
+<a href="#exchange">Exchange rates</a>
+<a href="#covid">Search interest</a>
+<a href="#compare">Correlations</a>
+<a href="#tycho">Project Tycho</a>
+<a href="#history">Reported cases</a>
+<a href="#history-notes">Historical context</a></div>
+<div><a href="#robustness">Robustness and limitations</a>
+<a href="#stress">Temporal offsets</a>
+<a href="#limits">Scope</a>
+<a href="#conclusion">Conclusions</a></div>
+<div><a href="#citation">Citation</a>
+<a href="#bib">BibTeX</a></div></div>
+</details></div>
+      <nav id="nav" aria-label="Sections"><a href="#motivation">Motivation</a>
+<a href="#method">Method</a>
+<a href="#results">Results</a>
+<a href="#efficiency">Efficiency</a>
+<a href="#cases">Cases</a>
+<a href="#robustness">Robustness</a>
+<a href="#citation">Citation</a></nav>
+      <div class="tools">
+        <a class="other" href="https://lzz19980125.github.io/projects/#jt3d-project">Projects <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="language" href="zh.html" lang="zh-CN"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>中文</a>
+        <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      </div>
+    </div>
+  <div id="progress" aria-hidden="true"></div></header>
+  <main>
+    <section class="opening" aria-labelledby="title">
+      <div class="venue"><span>Neurocomputing</span> <b>2026</b></div>
+      <h1 id="title"><span><em>JT3D</em>: Joint temporal segmentation for</span> <span>common pattern discovery in 3D tensor time series</span><small>via segmented Gaussian modeling and information-gain</small></h1>
+      <p class="byline"><a href="https://lzz19980125.github.io/">Zezhong Li</a><sup>1,*</sup> <a href="mailto:lingwang@ustb.edu.cn">Ling Wang</a><sup>2,*,†</sup></p>
+      <p class="schools"><span><sup>1</sup>Tianjin University</span> <span><sup>2</sup>University of Science and Technology Beijing</span></p>
+      <p class="credit"><span>* Equal contribution</span><span>† Corresponding author</span></p>
+      <div class="actions">
+        <a class="button primary" href="https://doi.org/10.1016/j.neucom.2026.133453"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7zm0 0v6h5m-11 4h8m-8 4h6"/></svg>Paper<svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="button" href="#figures"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.6"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>Figures</a>
+        <a class="button" href="#results"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h17M8 15v-5m5 5V4m5 11V8"/></svg>Results</a>
+        <a class="button" href="#citation"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h6v7l-3 5H4l3-5H4zM14 6h6v7l-3 5h-3l3-5h-3z"/></svg>BibTeX</a>
+      </div>
+    </section>
+
+    <figure class="teaser wide" id="demo">
+      <div class="surface">
+        <div class="teaser-head">
+          <div class="switch" id="mode" role="group" aria-label="Segmentation view"><button type="button" data-value="raw" aria-pressed="false">Input</button><button type="button" data-value="separate" aria-pressed="false">Independent</button><button type="button" data-value="joint" aria-pressed="true">Joint · JT3D</button></div>
+          <button class="replay" id="replay"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6m-6 0a9 9 0 1 1 2 9"/></svg>Replay search</button>
+        </div>
+        <div id="tensor"><img src="assets/tensor.svg" alt="Joint segmentation of three multivariate time series with shared change points at 73, 156 and 241"></div>
+        <div class="key"><span class="v1">x₁</span><span class="v2">x₂</span><span class="v3">x₃</span><span class="boundary">Change point</span><span class="shape">Synthetic tensor · M × T × N = 3 × 320 × 3</span></div>
+        <div class="segment-read" id="segment-read" hidden>
+<div class="switch" id="slice" role="group" aria-label="Segment selection"><button type="button" data-value="0">S1</button><button type="button" data-value="1">S2</button><button type="button" data-value="2">S3</button><button type="button" data-value="3">S4</button></div><span id="seg-info" aria-live="polite"></span></div>
+      </div>
+      <div aria-live="polite" class="teaser-caption" id="demo-caption"><strong>Joint segmentation of a synthetic tensor.</strong> Within [73, 156), x₁ and x₂ are positively correlated in instances A and B and negatively correlated in C.</div>
+      <details class="demo-note">
+<summary>Synthetic data and segmentation parameters</summary>
+        <p>The synthetic tensor comprises three instances, each with three variables observed over 320 time steps. Both the independent and joint fits use the same segmented Gaussian model. Over six rounds of joint segmentation with λ = 1, the ratio of successive information gain increments attains its maximum at K = 3, yielding shared change points at 73, 156 and 241. The independent fits also use K = 3 to isolate differences in location. The animation presents the first three rounds of the joint search.</p>
+      </details>
+    </figure>
+
+    <section class="intro reading prose" id="abstract">
+<h2>Abstract</h2>
+<p>Third-order tensor time series (3D-TTS) consist of multiple co-evolving multivariate time series. Most existing segmentation methods process each instance independently. The resulting partitions can differ in both the number and the locations of change points, limiting the identification of common temporal patterns and the interpretation of system-wide dynamics.</p>
+<p>We propose JT3D (Joint Temporal Segmentation for 3D Tensor Time Series), an adaptive joint segmentation framework based on multivariate Gaussian modeling and information gain. JT3D fits a segmented Gaussian model to all instances and employs a hybrid greedy–local search strategy to optimize the placement of shared change points. An information gain criterion determines the number of change points. The mean vectors and covariance matrices estimated for each instance in each segment provide a basis for characterizing collective trends and identifying incongruent instances.</p>
+<p>We evaluated JT3D against seven baselines on 17 multivariate time series and five 3D-TTS datasets. Across 14 CMU motion capture sequences, JT3D ranked first on both metrics. Its tolerance-based F1 score averaged <strong>0.9484</strong>, and its normalized mean absolute error (MAE) averaged <strong>0.00991</strong>. Case studies on Google Trends and Project Tycho illustrate how aligned segments reveal common temporal patterns and regional differences in the dependence among variables.</p>
+</section>
+<details class="directory medium" id="figures">
+<summary>List of figures <span>01 – 22</span></summary>
+<div><a href="#fig-1"><span>01</span>Independent segmentation, joint segmentation and cross-instance analysis</a>
+<a href="#fig-2"><span>02</span>Segmented Gaussian model</a>
+<a href="#fig-3"><span>03</span>Joint segmentation and interpretable analysis in JT3D</a>
+<a href="#fig-4"><span>04</span>Hybrid search strategy</a>
+<a href="#fig-5"><span>05</span>Complementarity of tolerance-based F1 and localization error</a>
+<a href="#fig-6"><span>06</span>Tolerance-based F1 on CMU MoCap</a>
+<a href="#fig-7"><span>07</span>Normalized MAE on CMU MoCap</a>
+<a href="#fig-8"><span>08</span>Tolerance-based F1 on three multivariate series and five tensors</a>
+<a href="#fig-9"><span>09</span>Normalized MAE on three multivariate series and five tensors</a>
+<a href="#fig-10"><span>10</span>Runtime on Google Trends datasets</a>
+<a href="#fig-11"><span>11</span>Runtime as a function of sequence length T</a>
+<a href="#fig-12"><span>12</span>Runtime as a function of the number of instances N</a>
+<a href="#fig-13"><span>13</span>Runtime as a function of the number of variables M</a>
+<a href="#fig-14"><span>14</span>Sensitivity of MAE to the regularization parameter λ</a>
+<a href="#fig-15"><span>15</span>Segmentation results on Occupancy</a>
+<a href="#fig-16"><span>16</span>Segmentation results on Exchange</a>
+<a href="#fig-17"><span>17</span>Segmentation results on the Covid tensor</a>
+<a href="#fig-18"><span>18</span>Mean profiles and correlation matrices by period</a>
+<a href="#fig-19"><span>19</span>Segmentation results on Project Tycho</a>
+<a href="#fig-20"><span>20</span>Mean profiles and cross-disease correlations in Project Tycho</a>
+<a href="#fig-21"><span>21</span>Instance-wise random jitter</a>
+<a href="#fig-22"><span>22</span>Systematic temporal offsets between subgroups</a></div>
+</details>
+<section class="chapter" id="motivation" aria-labelledby="motivation-title">
+<div class="section-title">
+<div class="kicker">01  ·  Research motivation</div>
+<h2 id="motivation-title">Common pattern discovery in third-order tensor time series</h2></div>
+<div class="wide side">
+<figure class="paper-figure" id="fig-1">
+<a href="assets/figures/fig-1.png" data-figure="1" class="photo" aria-label="Enlarge Fig. 1 · Independent segmentation, joint segmentation and cross-instance analysis"><img loading="lazy" decoding="async" width="1320" height="2030" src="assets/figures/fig-1.png" alt="Fig. 1 · Independent segmentation, joint segmentation and cross-instance analysis"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 1 · Independent segmentation, joint segmentation and cross-instance analysis</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-1.pdf">Source PDF ↗</a></div>(a) Independent segmentations yield inconsistent change points. (b) Joint segmentation imposes a common temporal partition. (c) Comparisons within each segment identify instances that deviate from the collective pattern.</figcaption>
+</figure>
+<div class="prose">
+<h3 id="problem">Temporal alignment across instances</h3>
+<p>In an air quality monitoring network, hourly concentrations of multiple pollutants form a multivariate time series at each station. A regional pollution episode may affect several stations, with substantial differences in background concentrations, response amplitudes and local fluctuations. Independent fits may assign different onset and end times to the same episode. Even if two stations have the same number of segments, corresponding segments may span different periods.</p>
+<p>A difference in segment means can therefore reflect both spatial heterogeneity and the choice of observation period. Averaging the measurements across stations before segmentation can obscure local responses of opposite sign. Joint segmentation assigns the same boundaries to every instance while retaining the measurements and dependence structure of each station (Fig. 1).</p>
+<h3 id="prior">Scope of existing segmentation methods</h3>
+<p>Clustering, shape matching and representation learning have been widely used to segment individual multivariate series. Several tensor methods address sparse event data or allow subgroups of instances to have distinct change points. We consider dense, real-valued tensors sampled on a common time grid and seek a single set of shared change points for the entire tensor, with the number of changes estimated from the data.</p>
+</div></div>
+<div class="reading prose">
+<h3 id="contributions">Main contributions</h3>
+<ul class="contrib">
+<li>The <strong>3D segmented Gaussian model</strong> estimates a common partition from all instances while allowing each instance to have its own mean vector and covariance matrix in each segment.</li>
+<li>The <strong>adaptive joint segmentation algorithm</strong> combines greedy insertion and local refinement under a regularized likelihood objective. A ratio of successive information gain increments selects the number of changes. Just-in-time compilation accelerates candidate evaluation.</li>
+<li>The <strong>cross-instance analysis</strong> compares segment-specific mean profiles and correlation matrices to assess the consistency of collective trends and identify instances that depart from those trends.</li>
+</ul>
+</div>
+</section>
+<section class="chapter" id="method" aria-labelledby="method-title">
+<div class="section-title">
+<div class="kicker">02  ·  Methodology</div>
+<h2 id="method-title">Joint segmentation via segmented Gaussian modeling and information gain</h2></div>
+
+<div class="reading prose">
+<h3 id="definition">Problem formulation and notation</h3>
+<p>A 3D-TTS, denoted by <i>𝓧 ∈ ℝ<sup>M × T × N</sup></i>, consists of <i>M</i> variables observed across <i>N</i> instances over a time horizon of length <i>T</i>. The <i>n</i>th instance is a multivariate time series <i>X<sup>(n)</sup> ∈ ℝ<sup>M × T</sup></i>. The objective is to identify <i>K</i> internal change points that jointly partition all instances into <i>K + 1</i> contiguous, nonoverlapping segments. Including the endpoints, the boundaries satisfy the following ordering constraint.</p>
+<div class="math single"><span>0 = b<sub>0</sub> &lt; b<sub>1</sub> &lt; ⋯ &lt; b<sub>K</sub> &lt; b<sub>K+1</sub> = T</span></div>
+<p>The <i>k</i>th segment is the half-open interval <i>S<sub>k</sub> = [b<sub>k−1</sub>, b<sub>k</sub>)</i>. Under the segmented Gaussian model (SGM), the observations of an instance within a segment follow a multivariate Gaussian distribution whose parameters may vary across instances and segments. Changes in covariance can therefore support a segmentation even when the marginal means remain stable. The case <i>N = 1</i> corresponds to conventional multivariate time series segmentation.</p>
+</div>
+<figure class="paper-figure reading" id="fig-2">
+<a href="assets/figures/fig-2.png" data-figure="2" class="photo" aria-label="Enlarge Fig. 2 · Segmented Gaussian model"><img loading="lazy" decoding="async" width="1900" height="587" src="assets/figures/fig-2.png" alt="Fig. 2 · Segmented Gaussian model"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 2 · Segmented Gaussian model</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-2.pdf">Source PDF ↗</a></div>Three change points partition a six-dimensional time series into four segments. Each segment is characterized by a mean vector and a covariance matrix.</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="framework">Overview of the JT3D framework</h3>
+<p>The framework consists of two stages. In the joint segmentation stage, a top-down change-point insertion procedure generates a sequence of candidate partitions. An information gain criterion selects the final partition. In the interpretable analysis stage, we compare the statistics of individual instances within each segment and examine their evolution across successive segments.</p>
+</div>
+<figure class="paper-figure wide" id="fig-3">
+<a href="assets/figures/fig-3.png" data-figure="3" class="photo" aria-label="Enlarge Fig. 3 · Joint segmentation and interpretable analysis in JT3D"><img loading="lazy" decoding="async" width="2800" height="1227" src="assets/figures/fig-3.png" alt="Fig. 3 · Joint segmentation and interpretable analysis in JT3D"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 3 · Joint segmentation and interpretable analysis in JT3D</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-3.pdf">Source PDF ↗</a></div>The Google Trends example illustrates 3D Gaussian modeling, change-point optimization and model selection (left), followed by comparisons of mean profiles and correlation matrices across countries (right).</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="likelihood">Regularized maximum likelihood estimation with shared change points</h3>
+<p>For a fixed partition, consider the <i>L</i> observations of an instance in interval <i>S</i>, with empirical covariance matrix <i>C</i>. Penalizing the trace of the precision matrix yields the following closed-form estimates of the mean vector <i>μ</i> and covariance matrix <i>Σ</i>. Instance and segment indices are omitted for clarity.</p>
+<div class="math"><span>μ = (1/L) ∑<sub>t ∈ S</sub> x<sub>t</sub> <span class="eqgap"></span> Σ = C + (λ/L) I</span><small>(6–8)</small></div>
+<p>The empirical covariance can be singular when the segment length is smaller than the number of variables. The diagonal correction <i>(λ/L) I</i> decreases with segment length and stabilizes estimation on short intervals. Estimating an <i>M × M</i> covariance matrix separately for each instance accommodates differences in inter-variable dependence.</p>
+<div class="math"><span>ψ = −½ [ L log det Σ + λ tr(Σ<sup>−1</sup>) ]</span><small>(10)</small></div>
+<div class="math"><span>max<sub>b</sub> ∑<sub>n=1</sub><sup>N</sup> ∑<sub>k=1</sub><sup>K+1</sup> ψ<sup>(n)</sup>(b<sub>k−1</sub>, b<sub>k</sub>)</span><small>(11)</small></div>
+<p>Substituting the parameter estimates into the regularized log-likelihood and dropping terms independent of the boundaries gives the segment contribution <i>ψ</i> in Eq. (10). Equation (11) maximizes the sum of these contributions over all instances and segments subject to the shared boundary constraint.</p>
+</div>
+
+<div class="reading prose">
+<h3 id="search">Hybrid greedy–local search</h3>
+<p>For fixed <i>K</i>, there are <i>C(T−1, K)</i> possible partitions. JT3D alternates greedy insertion (GreedySearch) and local refinement (LocalSearch) to avoid exhaustive enumeration. Let <i>φ(a, b)</i> denote the sum of the instance contributions <i>ψ</i> on [a, b). Equation (12) gives the joint score of the two subsegments formed by a candidate change point <i>t</i>.</p>
+<div class="math"><span>Score(t) = φ(a, t) + φ(t, b)</span><small>(12)</small></div>
+<ol class="steps">
+<li><strong>Within-segment search.</strong> A scan over candidate positions incrementally updates the first and second moments of both subsegments and identifies the maximizer t* of Score(t).</li>
+<li><strong>Greedy insertion.</strong> The gain for each interval is Δφ = Score(t*) − φ(a, b). The candidate with the largest gain across all current intervals becomes the next shared change point.</li>
+<li><strong>Local refinement.</strong> With the two adjacent boundaries fixed, the algorithm re-estimates the interior change point over their enclosing interval. An update is accepted only if it improves the joint objective.</li>
+</ol></div>
+<figure class="paper-figure reading" id="fig-4">
+<a href="assets/figures/fig-4.png" data-figure="4" class="photo" aria-label="Enlarge Fig. 4 · Hybrid search strategy"><img loading="lazy" decoding="async" width="1900" height="1205" src="assets/figures/fig-4.png" alt="Fig. 4 · Hybrid search strategy"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 4 · Hybrid search strategy</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-4.pdf">Source PDF ↗</a></div>(a) Greedy search inserts one shared change point per iteration. (b) Local search repositions an existing change point within the interval bounded by its neighbors.</figcaption>
+</figure>
+
+<div class="reading prose">
+<p>If a full pass leaves every boundary unchanged, no single change-point adjustment can further improve the objective. This is a local optimality condition for one boundary at a time. Termination at the iteration limit alone does not guarantee that condition.</p>
+<h3 id="gain">Information gain and model selection</h3>
+<p>Let <i>p<sub>m</sub></i> be the sum of variable <i>m</i> over interval <i>S</i> divided by the sum over all variables in that interval. Equations (16) and (17) define the segment entropy <i>H(S)</i> using these proportions. For each instance, information gain is the entropy of the full sequence minus the length-weighted mean of its segment entropies. Summing over all instances gives the total information gain <i>ℓ<sub>K</sub></i> for a partition with <i>K</i> shared change points.</p>
+<div class="math"><span>H(S) = −∑<sub>m</sub> p<sub>m</sub> log p<sub>m</sub></span><small>(16)</small></div>
+<div class="math"><span>ℓ<sub>K</sub> = ∑<sub>n</sub> [ H(S<sup>(n)</sup>) − ∑<sub>k</sub> (L<sub>k</sub>/T) H(S<sub>k</sub><sup>(n)</sup>) ]</span><small>(15)</small></div>
+<p>Equation (13) expresses the nonnegative increment in information gain associated with splitting a segment. The elbow criterion compares the gain from the <i>K</i>th change point with that from the next one. The maximum ratio <i>ρ<sub>K</sub></i> identifies the largest relative decline in marginal gain. Since evaluating <i>ρ<sub>K</sub></i> requires the result for <i>K + 1</i>, JT3D retrieves the stored partition at <i>K<sub>opt</sub></i> after evaluating the candidate ratios.</p>
+<div class="math"><span>K<sub>opt</sub> = arg max<sub>K</sub> ρ<sub>K</sub> <span class="eqgap"></span> ρ<sub>K</sub> = <span class="fraction"><span>ℓ<sub>K</sub> − ℓ<sub>K−1</sub></span><span>ℓ<sub>K+1</sub> − ℓ<sub>K</sub></span></span></span><small>(14)</small></div>
+</div>
+<div class="reading algorithms">
+      <h3 id="procedures">Joint segmentation algorithm</h3>
+      <div class="algo">
+        <b>Algorithm 1  ·  GreedySearch within a given interval</b>
+        <ol>
+<li>Initialize the left and right sufficient statistics for each instance on [a, b).</li>
+        <li>For t = a + 1, …, b − 1, update the statistics of both subsegments and evaluate Score(t) using Eq. (12).</li>
+        <li>Return the maximizing position t* and the corresponding gain Δφ.</li>
+</ol>
+      </div>
+      <div class="algo">
+        <b>Algorithm 2  ·  JT3D joint segmentation and model selection</b>
+        <ol>
+<li>Initialize the boundary set to {0, T} and the information gain to ℓ₀ = 0.</li>
+        <li>Apply Algorithm 1 to each current segment. Insert the candidate with the largest gain in the joint objective and sort the updated boundaries.</li>
+        <li>Refine each change point between its neighbors until convergence or the local iteration limit. Record the partition and ℓ<sub>K</sub>. Repeat insertion and refinement until K = K<sub>max</sub>.</li>
+        <li>Evaluate ρ<sub>K</sub> for K = 1, …, K<sub>max</sub> − 1 using Eq. (14). Return K<sub>opt</sub> and the corresponding set of shared change points.</li>
+</ol>
+      </div>
+    </div>
+    <div class="medium experiment" id="mocap">
+        <div class="exp-head">
+          <div>
+<p class="kicker">CMU MoCap · 86_01</p>
+<h3>Change-point count estimation via information gain</h3></div>
+          <span class="equation" aria-label="rho K = (l K − l K-1) / (l K+1 − l K)">ρ<sub>K</sub> = <span class="fraction"><span>ℓ<sub>K</sub> − ℓ<sub>K−1</sub></span><span>ℓ<sub>K+1</sub> − ℓ<sub>K</sub></span></span></span>
+        </div>
+        <p>Among the 14 candidate partitions of CMU MoCap sequence 86_01, the information gain ratio ρ<sub>K</sub> reaches its maximum of 3.574 at K = 6. The selected partition comprises seven motion segments. All six estimated change points lie within their respective tolerance windows, with absolute localization errors ranging from 6 to 94 frames.</p>
+        <div class="bar-axis"><span>ρ</span><span>K</span>
+<div class="yaxis"><i>4</i><i>3</i><i>2</i><i>1</i><i>0</i></div>
+<div id="bars" role="group" aria-label="Change point count"></div>
+        </div>
+<div class="readout"><span id="ratio" aria-live="polite"></span><button id="peak"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6m-6 0a9 9 0 1 1 2 9"/></svg>Select peak</button></div>
+        <div id="timelines"></div>
+<div id="deviations"></div>
+        <p id="candidate"></p>
+        <p class="source">The traces represent six-frame averages of standardized measurements on channels 9, 31 and 52. Signed offsets are measured in frames relative to the nearest annotation. Negative values indicate earlier estimates. Blue and orange denote estimates inside and outside the tolerance window, respectively.</p>
+<p class="source">Sequence 86_01 contains 4,579 frames and 62 variables. This illustrative run used λ = 0.01 and 15 search rounds. The first 14 ratios were evaluated offline using Eq. (14). Shaded bands indicate tolerance windows of radius 0.025T centered on the annotations.</p>
+      </div>
+    
+<div class="reading prose">
+<aside class="insight"><b>Localization error.</b> At K = 6, the fifth estimated change point occurs at frame 3,106, 94 frames before the annotation at frame 3,200. The estimate lies within the tolerance radius of approximately 114 frames. It contributes a true positive to F1 and a nonzero distance to MAE.</aside>
+<h3 id="interpretation">Segment statistics and cross-instance consistency</h3>
+<p>For segment <i>k</i> of instance <i>n</i>, the mean vector <i>μ</i> characterizes the level of each variable. Normalizing the covariance matrix <i>Σ</i> yields the correlation matrix <i>R</i>, where <i>R<sub>ij</sub></i> measures the correlation between variables <i>i</i> and <i>j</i> within that segment.</p>
+<div class="math"><span>R<sub>ij</sub> = Σ<sub>ij</sub> / √(Σ<sub>ii</sub> Σ<sub>jj</sub>)</span><small>(18)</small></div>
+<p>Similar changes in mean profiles or correlation structure across most instances support the interpretation of a shared boundary as a collective transition. Departures from this evolution indicate instance-level heterogeneity. The analysis is qualitative and does not impose a fixed threshold for identifying incongruent instances.</p>
+</div>
+</section>
+<section class="chapter" id="results" aria-labelledby="results-title">
+<div class="section-title">
+<div class="kicker">03  ·  Quantitative evaluation</div>
+<h2 id="results-title">Experimental setup and segmentation accuracy</h2></div>
+
+<div class="reading prose">
+<h3 id="protocol">Datasets and reference change points</h3>
+<p>The quantitative evaluation comprises 22 real-world datasets. The CMU MoCap collection includes 14 motion sequences from Subject 86, each with 62 degrees of freedom per frame. Flus, Occupancy and Exchange record influenza-related indicators, office sensor measurements and exchange rates, respectively. The five Google Trends tensors contain search interest for topic-specific sets of keywords across ten countries.</p>
+<p>CMU MoCap, Flus and Occupancy use the original segmentation annotations. For Exchange, an event date is mapped to the corresponding time index to define the reference change point. In the absence of human annotations for the five Google Trends datasets, we use the reference boundaries provided by DMM as pseudo-labels. Project Tycho is reserved for exploratory analysis and is excluded from the quantitative benchmarks.</p>
+</div>
+<details class="more reading">
+<summary>Table 2 · Dataset dimensions, reference counts and annotation sources</summary>
+<div class="tablewrap"><table class="spec"><thead>
+<tr><th>Dataset</th><th>T</th><th>M</th><th>N</th><th>K</th><th>Reference</th></tr></thead><tbody>
+<tr><th scope="row">86_01</th><td>4,579</td><td>62</td><td>1</td><td>6</td><td>Original</td></tr>
+<tr><th scope="row">86_02</th><td>10,617</td><td>62</td><td>1</td><td>9</td><td>Original</td></tr>
+<tr><th scope="row">86_03</th><td>8,401</td><td>62</td><td>1</td><td>8</td><td>Original</td></tr>
+<tr><th scope="row">86_04</th><td>10,078</td><td>62</td><td>1</td><td>9</td><td>Original</td></tr>
+<tr><th scope="row">86_05</th><td>8,340</td><td>62</td><td>1</td><td>10</td><td>Original</td></tr>
+<tr><th scope="row">86_06</th><td>9,939</td><td>62</td><td>1</td><td>11</td><td>Original</td></tr>
+<tr><th scope="row">86_07</th><td>8,702</td><td>62</td><td>1</td><td>9</td><td>Original</td></tr>
+<tr><th scope="row">86_08</th><td>9,206</td><td>62</td><td>1</td><td>10</td><td>Original</td></tr>
+<tr><th scope="row">86_09</th><td>4,794</td><td>62</td><td>1</td><td>5</td><td>Original</td></tr>
+<tr><th scope="row">86_10</th><td>7,583</td><td>62</td><td>1</td><td>5</td><td>Original</td></tr>
+<tr><th scope="row">86_11</th><td>5,674</td><td>62</td><td>1</td><td>6</td><td>Original</td></tr>
+<tr><th scope="row">86_12</th><td>8,856</td><td>62</td><td>1</td><td>7</td><td>Original</td></tr>
+<tr><th scope="row">86_13</th><td>6,228</td><td>62</td><td>1</td><td>9</td><td>Original</td></tr>
+<tr><th scope="row">86_14</th><td>6,055</td><td>62</td><td>1</td><td>6</td><td>Original</td></tr>
+<tr><th scope="row">Flus</th><td>472</td><td>4</td><td>1</td><td>2</td><td>Original</td></tr>
+<tr><th scope="row">Occupancy</th><td>2,275</td><td>5</td><td>1</td><td>2</td><td>Original</td></tr>
+<tr><th scope="row">Exchange</th><td>7,588</td><td>7</td><td>1</td><td>1</td><td>Event-based</td></tr>
+<tr><th scope="row">E-commerce</th><td>1,796</td><td>11</td><td>10</td><td>9</td><td>DMM</td></tr>
+<tr><th scope="row">VoD</th><td>1,796</td><td>8</td><td>10</td><td>1</td><td>DMM</td></tr>
+<tr><th scope="row">Sweets</th><td>1,796</td><td>9</td><td>10</td><td>8</td><td>DMM</td></tr>
+<tr><th scope="row">Covid</th><td>3,652</td><td>6</td><td>10</td><td>3</td><td>DMM</td></tr>
+<tr><th scope="row">GAFAM</th><td>1,796</td><td>5</td><td>10</td><td>1</td><td>DMM</td></tr>
+</tbody></table></div>
+<p class="source">T, M and N denote sequence length, the number of variables and the number of instances, respectively. K is the number of internal reference change points. Single-instance series are listed with N = 1.</p>
+</details>
+<div class="reading prose">
+<h3 id="baselines">Baselines and parameter settings</h3>
+<p>All variables were standardized to zero mean and unit variance prior to segmentation. The main experiments used λ = 10 and a maximum of 250 local search iterations for JT3D. Where applicable, baseline parameters were tuned manually to minimize MAE. The illustrative search on 86_01 in the method section was run separately with λ = 0.01.</p>
+<ul class="contrib">
+<li><strong>AutoPlait</strong> models state transitions with hidden Markov models and selects a model using the minimum description length (MDL) principle. <strong>TICC</strong> represents temporal and inter-variable dependencies with a Toeplitz matrix and selects the number of clusters using the Bayesian information criterion (BIC).</li>
+<li><strong>Time2State</strong> learns state representations using a sliding window and an encoder. <strong>E2Usd</strong> combines time series compression based on the fast Fourier transform with dual-view embeddings. <strong>iCID</strong> identifies change intervals using an isolation distributional kernel and takes the midpoint of each interval as the estimated change point.</li>
+<li><strong>CubeMarker</strong> extends AutoPlait to 3D-TTS. <strong>DMM</strong> models each regime with sparse dependency networks and applies MDL to select the numbers of segments and clusters. Both methods operate directly on tensors. The other five baselines segment each instance independently in the 3D-TTS experiments.</li>
+</ul>
+<aside class="insight">Accuracy on the five Google Trends tensors measures agreement with <b>DMM-derived reference boundaries</b>. To avoid circular evaluation, DMM is excluded from the accuracy comparison on these datasets and retained in the runtime and scalability experiments.</aside>
+</div>
+<div class="wide side metric">
+<figure class="paper-figure" id="fig-5">
+<a href="assets/figures/fig-5.png" data-figure="5" class="photo" aria-label="Enlarge Fig. 5 · Complementarity of tolerance-based F1 and localization error"><img loading="lazy" decoding="async" width="1320" height="1726" src="assets/figures/fig-5.png" alt="Fig. 5 · Complementarity of tolerance-based F1 and localization error"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 5 · Complementarity of tolerance-based F1 and localization error</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-5.pdf">Source PDF ↗</a></div>Shaded regions indicate tolerance windows. Cases (a) and (d) have identical F1 scores but different errors at the first boundary. Cases (b) and (c) illustrate over-segmentation and under-segmentation, respectively.</figcaption>
+</figure>
+<div class="prose">
+<h3 id="metrics">Evaluation metrics</h3>
+<p>The <strong>tolerance-based F1 score</strong> is the harmonic mean of precision and recall. A tolerance window of radius 0.025T is centered on each reference change point. Matches within these windows determine the numbers of true positives (TP), false positives (FP) and false negatives (FN).</p>
+<div class="math"><span>F1 = 2TP / (2TP + FN + FP)</span><small>(19)</small></div>
+<p>The <strong>normalized mean absolute error (MAE)</strong> measures localization accuracy. For each estimated change point e<sub>j</sub>, the distance to the nearest reference change point g<sub>i</sub> is computed. The mean of these q distances is normalized by the sequence length T. For a tensor, the resulting errors are averaged across instances.</p>
+<div class="math"><span>MAE = (1/qT) ∑<sub>j</sub> min<sub>i</sub> |e<sub>j</sub> − g<sub>i</sub>|</span><small>(20)</small></div>
+<p>Because MAE measures distances from the estimated change points, a missed reference does not contribute a separate error term. F1 penalizes missing and redundant detections but does not distinguish different offsets within the same tolerance window.</p>
+</div></div>
+<div class="reading prose">
+<h3 id="motion-results">Segmentation results on CMU MoCap Subject 86</h3>
+<p>Averaging the values reported in Tables 3 and 4 with equal weight per sequence gives a mean F1 score of 0.9484 and a mean MAE of 0.00991 for JT3D. AutoPlait ranks second on both measures, with corresponding values of 0.9032 and 0.01054. JT3D used all 62 input dimensions, whereas AutoPlait used a four-dimensional representation.</p>
+<p>JT3D attained the highest F1 score, including ties, on 10 of the 14 sequences and an F1 score of 1 on seven sequences. It achieved the lowest MAE on three sequences. Over-segmentation was pronounced for some baselines. TICC detected 49 change points on each of 86_03 and 86_14, compared with eight and six reference changes, respectively.</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-6">
+<a href="assets/figures/fig-6.png" data-figure="6" class="photo" aria-label="Enlarge Fig. 6 · Tolerance-based F1 on CMU MoCap"><img loading="lazy" decoding="async" width="1900" height="760" src="assets/figures/fig-6.png" alt="Fig. 6 · Tolerance-based F1 on CMU MoCap"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 6 · Tolerance-based F1 on CMU MoCap</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-6.pdf">Source PDF ↗</a></div>The groups correspond to sequences 86_01 through 86_14 and their arithmetic mean. Dark blue denotes JT3D.</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-7">
+<a href="assets/figures/fig-7.png" data-figure="7" class="photo" aria-label="Enlarge Fig. 7 · Normalized MAE on CMU MoCap"><img loading="lazy" decoding="async" width="1900" height="760" src="assets/figures/fig-7.png" alt="Fig. 7 · Normalized MAE on CMU MoCap"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 7 · Normalized MAE on CMU MoCap</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-7.pdf">Source PDF ↗</a></div>MAE is plotted on a logarithmic scale. JT3D has the lowest MAE on sequences 86_04, 86_05 and 86_06.</figcaption>
+</figure>
+</div>
+
+<div class="reading prose">
+<h3 id="other-results">Results on additional multivariate series and Google Trends tensors</h3>
+<p>JT3D attained an F1 score of 1 on both Occupancy and Exchange, with MAE values of 0.0028 and 0.0002, respectively. On Flus, which contains transient peaks, AutoPlait achieved an F1 score of 1 and an MAE of 0.0074, compared with 0.5000 and 0.0338 for JT3D. On E-commerce, TICC achieved an F1 score of 0.9836, compared with 0.7000 for JT3D.</p>
+<p>On Sweets, JT3D achieved a higher F1 score than Time2State (0.8000 vs. 0.7905) but also a higher MAE (0.0614 vs. 0.0435). VoD and GAFAM each have a single reference change point. JT3D achieved the lowest MAE on both datasets, yet each estimate fell outside the tolerance radius of 44.9 time steps, resulting in an F1 score of 0.</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-8">
+<a href="assets/figures/fig-8.png" data-figure="8" class="photo" aria-label="Enlarge Fig. 8 · Tolerance-based F1 on three multivariate series and five tensors"><img loading="lazy" decoding="async" width="1900" height="845" src="assets/figures/fig-8.png" alt="Fig. 8 · Tolerance-based F1 on three multivariate series and five tensors"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 8 · Tolerance-based F1 on three multivariate series and five tensors</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-8.pdf">Source PDF ↗</a></div>Flus, Occupancy and Exchange precede the five Google Trends datasets. Red crosses indicate that no valid segmentation was obtained.</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-9">
+<a href="assets/figures/fig-9.png" data-figure="9" class="photo" aria-label="Enlarge Fig. 9 · Normalized MAE on three multivariate series and five tensors"><img loading="lazy" decoding="async" width="1900" height="845" src="assets/figures/fig-9.png" alt="Fig. 9 · Normalized MAE on three multivariate series and five tensors"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 9 · Normalized MAE on three multivariate series and five tensors</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-9.pdf">Source PDF ↗</a></div>The vertical axis is logarithmic. The average for AutoPlait is omitted because it did not produce a valid segmentation on every dataset.</figcaption>
+</figure>
+</div>
+
+<div class="reading prose">
+<h3 id="tables">Quantitative comparison by dataset</h3>
+<p>Tables 3–5 report the estimated number of change points K, the tolerance-based F1 score and the normalized MAE for each method. The CMU MoCap summary averages the 14 sequences. Individual entries retain the precision reported in the paper.</p>
+</div>
+<div class="medium">
+        <div class="control-row">
+          <label for="dataset">Dataset</label>
+          <select id="dataset">
+            <option value="-1">CMU MoCap · 14-sequence mean</option>
+            <optgroup label="CMU MoCap"><option value="0">86_01</option><option value="1">86_02</option><option value="2">86_03</option><option value="3">86_04</option><option value="4">86_05</option><option value="5">86_06</option><option value="6">86_07</option><option value="7">86_08</option><option value="8">86_09</option><option value="9">86_10</option><option value="10">86_11</option><option value="11">86_12</option><option value="12">86_13</option><option value="13">86_14</option></optgroup>
+            <optgroup label="MTS"><option value="14">Flus</option><option value="15">Occupancy</option><option value="16">Exchange</option></optgroup>
+            <optgroup label="3D-TTS"><option value="17">E-commerce</option><option value="18">VoD</option><option value="19">Sweets</option><option value="20">Covid</option><option value="21">GAFAM</option></optgroup>
+          </select>
+          <a class="text-link" href="assets/tables-3-5.csv" download><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>CSV</a>
+        </div>
+        <table class="ranking">
+          <caption class="sr-only">Estimated change-point counts and segmentation accuracy by method</caption>
+          <thead>
+<tr><th scope="col">Method</th><th scope="col">K</th><th scope="col">F1 ↑</th><th scope="col">MAE ↓</th></tr></thead>
+          <tbody id="scores">
+</tbody>
+        </table>
+        <p class="finding" id="result-note" aria-live="polite"></p>
+        <div class="notes">
+          <p><b>Tolerance-based F1 ↑</b> The tolerance radius is 0.025T. K denotes the estimated number of internal change points.</p>
+          <p><b>Normalized MAE ↓</b> Mean absolute distance from each estimate to the nearest reference change point, divided by T.</p>
+        </div>
+        <p class="source">Values are from Tables 3–5. Boldface denotes the best result for each metric, including ties. N/A indicates that no valid segmentation was obtained. A dash indicates exclusion from the comparison.</p>
+        <noscript>
+<p><a href="assets/tables-3-5.csv">Numerical results from Tables 3–5 (CSV)</a></p></noscript>
+        </div>
+</section>
+<section class="chapter" id="efficiency" aria-labelledby="efficiency-title">
+<div class="section-title">
+<div class="kicker">04  ·  Performance analysis</div>
+<h2 id="efficiency-title">Computational complexity, scalability and parameter sensitivity</h2></div>
+
+<div class="reading prose">
+<h3 id="runtime">Runtime on real-world tensor datasets</h3>
+<p>JT3D performs a single joint search across all instances. Incremental updates of the statistics on either side of a candidate boundary reduce redundant computations. The implementation uses Numba just-in-time (JIT) compilation to accelerate numerical loops and matrix operations on the CPU. JT3D recorded the lowest mean runtime across the five Google Trends tensors (Fig. 10).</p>
+<p>Experiments were conducted under Windows 11 with Python 3.9 on a system equipped with a 3.2 GHz Intel Core i9 processor and 64 GB of RAM. The implementations differ in parallelization and hardware acceleration. Figure 10 reports total runtime for each implementation. The effect of JIT compilation was not measured separately.</p>
+</div>
+<figure class="paper-figure reading" id="fig-10">
+<a href="assets/figures/fig-10.png" data-figure="10" class="photo" aria-label="Enlarge Fig. 10 · Runtime on Google Trends datasets"><img loading="lazy" decoding="async" width="1900" height="845" src="assets/figures/fig-10.png" alt="Fig. 10 · Runtime on Google Trends datasets"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 10 · Runtime on Google Trends datasets</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-10.pdf">Source PDF ↗</a></div>The vertical axis reports elapsed time in seconds on a logarithmic scale. The comparison includes JT3D and all seven baselines.</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="scale">Scalability with respect to sequence length, instances and variables</h3>
+<p>Let K<sub>max</sub> denote the maximum number of candidate change points and i<sub>max</sub> the iteration limit for local refinement. Cumulative sums reduce the cost of evaluating information gain to O(K<sub>max</sub>NM). Repeated matrix operations during local refinement dominate the overall time bound.</p>
+<div class="math single"><span>O(K<sub>max</sub><sup>2</sup> i<sub>max</sub> N M<sup>3</sup> T)</span></div>
+<p>For fixed K<sub>max</sub> and i<sub>max</sub>, the bound is linear in both T and N. The synthetic experiments in Figs. 11–13 vary T, N and M separately while holding the other two dimensions fixed. The GPU implementations of Time2State and E2Usd achieved lower runtimes on long sequences. JT3D had the shortest runtime at each tested instance count from 2 to 20.</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-11">
+<a href="assets/figures/fig-11.png" data-figure="11" class="photo" aria-label="Enlarge Fig. 11 · Runtime as a function of sequence length T"><img loading="lazy" decoding="async" width="1900" height="1333" src="assets/figures/fig-11.png" alt="Fig. 11 · Runtime as a function of sequence length T"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 11 · Runtime as a function of sequence length T</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-11.pdf">Source PDF ↗</a></div>Sequence length varies from 10,000 to 100,000 with N = M = 10. Each horizontal unit represents 10,000 time steps.</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-12">
+<a href="assets/figures/fig-12.png" data-figure="12" class="photo" aria-label="Enlarge Fig. 12 · Runtime as a function of the number of instances N"><img loading="lazy" decoding="async" width="1900" height="1328" src="assets/figures/fig-12.png" alt="Fig. 12 · Runtime as a function of the number of instances N"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 12 · Runtime as a function of the number of instances N</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-12.pdf">Source PDF ↗</a></div>With T = 10,000 and M = 10, the number of instances varies from 2 to 20. JT3D exhibits approximately linear growth in runtime.</figcaption>
+</figure>
+</div>
+
+<div class="reading prose">
+<h3 id="lambda">Covariance estimation and regularization</h3>
+<p>The cost of factorizing an M-dimensional covariance matrix is O(M³). Figure 13 covers 2 to 10 variables. In short, high-dimensional segments, small values of λ may leave the covariance estimate ill-conditioned, whereas excessive regularization attenuates estimated correlations. The sensitivity analysis on the five tensors in Fig. 14 motivated the choice of λ = 10 for the main experiments.</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-13">
+<a href="assets/figures/fig-13.png" data-figure="13" class="photo" aria-label="Enlarge Fig. 13 · Runtime as a function of the number of variables M"><img loading="lazy" decoding="async" width="1900" height="1328" src="assets/figures/fig-13.png" alt="Fig. 13 · Runtime as a function of the number of variables M"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 13 · Runtime as a function of the number of variables M</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-13.pdf">Source PDF ↗</a></div>The number of variables per instance ranges from 2 to 10 with T = 10,000 and N = 10.</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-14">
+<a href="assets/figures/fig-14.png" data-figure="14" class="photo" aria-label="Enlarge Fig. 14 · Sensitivity of MAE to the regularization parameter λ"><img loading="lazy" decoding="async" width="1900" height="1255" src="assets/figures/fig-14.png" alt="Fig. 14 · Sensitivity of MAE to the regularization parameter λ"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 14 · Sensitivity of MAE to the regularization parameter λ</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-14.pdf">Source PDF ↗</a></div>Five logarithmically spaced values of λ range from 0.01 to 100. Crosses mark cases in which the estimated covariance failed the positive definiteness check.</figcaption>
+</figure>
+</div>
+</section>
+<section class="chapter" id="cases" aria-labelledby="cases-title">
+<div class="section-title">
+<div class="kicker">05  ·  Case studies</div>
+<h2 id="cases-title">Regime transitions and cross-instance heterogeneity</h2></div>
+
+<div class="reading prose">
+<h3 id="occupancy">Occupancy transitions in office sensor data</h3>
+<p>The Occupancy dataset comprises continuous measurements of temperature, relative humidity, light intensity, CO₂ concentration and humidity ratio from February 15 to 17, 2015. The magnitude and duration of the sensor responses vary across channels. JT3D detected both occupancy transitions within the tolerance windows. AutoPlait produced no valid segmentation. TICC and CubeMarker each returned one change point, and E2Usd identified an additional boundary near a transient peak in a single variable.</p>
+</div>
+<figure class="paper-figure wide" id="fig-15">
+<a href="assets/figures/fig-15.png" data-figure="15" class="photo" aria-label="Enlarge Fig. 15 · Segmentation results on Occupancy"><img loading="lazy" decoding="async" width="2800" height="543" src="assets/figures/fig-15.png" alt="Fig. 15 · Segmentation results on Occupancy"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 15 · Segmentation results on Occupancy</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-15.pdf">Source PDF ↗</a></div>Red dashed lines indicate change points. Panel (g) shows the JT3D estimates. Panel (h) shows the annotated sequence of unoccupied, occupied and unoccupied states.</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="exchange">Structural change in exchange rates</h3>
+<p>The Exchange dataset contains seven exchange-rate variables over 7,588 time steps. We constructed a single event-aligned reference for the 2008 financial crisis at t = 4,781, corresponding to late April 2008 in the dataset. JT3D identified one change point with a normalized MAE of 0.0002. This comparison measures temporal proximity to the selected event reference and does not establish causality.</p>
+</div>
+<figure class="paper-figure wide" id="fig-16">
+<a href="assets/figures/fig-16.png" data-figure="16" class="photo" aria-label="Enlarge Fig. 16 · Segmentation results on Exchange"><img loading="lazy" decoding="async" width="2800" height="558" src="assets/figures/fig-16.png" alt="Fig. 16 · Segmentation results on Exchange"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 16 · Segmentation results on Exchange</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-16.pdf">Source PDF ↗</a></div>Panels (a)–(g) show the estimated change points. Panel (h) marks the event-aligned reference for the 2008 financial crisis.</figcaption>
+</figure>
+
+<div class="reading prose">
+<h3 id="covid">Joint segmentation of Google Trends search interest across countries</h3>
+<p>The Covid dataset contains 3,652 daily observations of search interest in six terms across ten countries from 2013 to 2022. JT3D identified three shared change points defining four periods, labeled Before Covid, Outbreak, Normalization and Adaptation. The common boundaries ensure that the statistics for different countries refer to identical observation intervals.</p>
+</div>
+<figure class="paper-figure wide" id="fig-17">
+<a href="assets/figures/fig-17.png" data-figure="17" class="photo" aria-label="Enlarge Fig. 17 · Segmentation results on the Covid tensor"><img loading="lazy" decoding="async" width="2800" height="966" src="assets/figures/fig-17.png" alt="Fig. 17 · Segmentation results on the Covid tensor"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 17 · Segmentation results on the Covid tensor</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-17.pdf">Source PDF ↗</a></div>The US, Germany and Brazil are shown as representative instances. Red dashed lines indicate the change points. Independent segmentations yield different boundary locations across countries.</figcaption>
+</figure>
+
+<div class="reading prose">
+<p>Figure 18 summarizes the evolution of search interest through segment means and correlation matrices. During the Outbreak period, the correlation between searches for coronavirus and covid was positive in the US (0.44) and Great Britain (0.53) and close to zero in China (−0.06). These results illustrate how dependence among variables can differ across instances within a common temporal regime.</p>
+</div>
+<figure class="paper-figure medium" id="fig-18">
+<a href="assets/figures/fig-18.png" data-figure="18" class="photo" aria-label="Enlarge Fig. 18 · Mean profiles and correlation matrices by period"><img loading="lazy" decoding="async" width="2800" height="2346" src="assets/figures/fig-18.png" alt="Fig. 18 · Mean profiles and correlation matrices by period"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 18 · Mean profiles and correlation matrices by period</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-18.pdf">Source PDF ↗</a></div>Rows (a)–(c) correspond to the US, Great Britain and China. Each row contains a radar plot of the relative means for six search terms and four correlation matrices in chronological order.</figcaption>
+</figure>
+
+<div class="reading prose">
+<aside class="insight"><b>Variable labels in Fig. 18.</b> The order of the last four term labels in the original plotting script differs from the column order in the data. Figure 18 reproduces the original artwork. The interactive matrices use statistics recomputed after matching each term to its source CSV filename. Search interest measures public attention and cannot be interpreted as disease incidence.</aside>
+<h3 id="compare">Within-period correlations and relative mean search interest</h3>
+</div>
+<div class="medium">
+        <div class="phases">
+<div class="switch" id="phase" role="group" aria-label="Period"><button type="button" data-value="0" aria-pressed="false">Before COVID</button><button type="button" data-value="1" aria-pressed="true">Outbreak</button><button type="button" data-value="2" aria-pressed="false">Normalization</button><button type="button" data-value="3" aria-pressed="false">Adaptation</button></div></div>
+        <div id="covid-dates"></div>
+<p id="dates" class="dates"></p>
+        <div class="countries">
+          <div class="country"><select id="country-0" aria-label="Country 1"><option value="US" selected>United States (US)</option><option value="GB" >United Kingdom (GB)</option><option value="CN" >China (CN)</option><option value="JP" >Japan (JP)</option><option value="DE" >Germany (DE)</option><option value="IN" >India (IN)</option><option value="FR" >France (FR)</option><option value="BR" >Brazil (BR)</option><option value="IT" >Italy (IT)</option><option value="CA" >Canada (CA)</option></select>
+<div id="heat-0"></div></div>
+<div class="country"><select id="country-1" aria-label="Country 2"><option value="US" >United States (US)</option><option value="GB" selected>United Kingdom (GB)</option><option value="CN" >China (CN)</option><option value="JP" >Japan (JP)</option><option value="DE" >Germany (DE)</option><option value="IN" >India (IN)</option><option value="FR" >France (FR)</option><option value="BR" >Brazil (BR)</option><option value="IT" >Italy (IT)</option><option value="CA" >Canada (CA)</option></select>
+<div id="heat-1"></div></div>
+<div class="country"><select id="country-2" aria-label="Country 3"><option value="US" >United States (US)</option><option value="GB" >United Kingdom (GB)</option><option value="CN" selected>China (CN)</option><option value="JP" >Japan (JP)</option><option value="DE" >Germany (DE)</option><option value="IN" >India (IN)</option><option value="FR" >France (FR)</option><option value="BR" >Brazil (BR)</option><option value="IT" >Italy (IT)</option><option value="CA" >Canada (CA)</option></select>
+<div id="heat-2"></div></div>
+        </div>
+        <div class="heat-key"><span>−1</span><i></i><span>+1</span> Correlation <b></b> Relative mean</div>
+        <p class="pair" id="pair" aria-live="polite"></p>
+        <p class="hint">Row and column indices correspond to the numbered terms. The selected matrix entry identifies the same pair of terms in all three countries.</p>
+        <p class="source">The three change points at 2,571, 2,778 and 3,323 define the analysis intervals. For each country and search term, min–max normalization rescales the four segment means to [0, 1]. Bar length represents the relative mean for the selected period.</p>
+      </div>
+      
+<div class="reading prose">
+<h3 id="tycho">Long-term changes in disease reporting in Project Tycho</h3>
+<p>Project Tycho contains 3,370 weeks of reported case counts for 36 infectious diseases across 57 US states and regions from 1950 to 2014. DMM identified three change points concentrated toward the end of the observation period. JT3D identified six shared change points, yielding seven temporal regimes. In the absence of official segmentation labels, we examine these regimes through the mean case counts and cross-disease correlation matrices for each segment.</p>
+</div>
+<figure class="paper-figure wide" id="fig-19">
+<a href="assets/figures/fig-19.png" data-figure="19" class="photo" aria-label="Enlarge Fig. 19 · Segmentation results on Project Tycho"><img loading="lazy" decoding="async" width="2800" height="806" src="assets/figures/fig-19.png" alt="Fig. 19 · Segmentation results on Project Tycho"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 19 · Segmentation results on Project Tycho</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-19.pdf">Source PDF ↗</a></div>Panels (a) and (b) present the partitions obtained by DMM and JT3D, respectively. Texas, California and New York are shown as representative instances.</figcaption>
+</figure>
+<div class="medium experiment" id="history">
+<div class="exp-head">
+<div>
+<p class="kicker">Project Tycho · 1950–2014</p>
+<h3>Weekly case reports and estimated change points</h3></div></div>
+<div class="control-row"><label for="region">Region</label><select id="region"><option value="TX">Texas</option><option value="CA">California</option><option value="NY">New York</option><option value="PR" selected>Puerto Rico</option><option value="UT">Utah</option></select><label for="disease">Series</label><select id="disease"><option value="TOTAL">All diseases</option><option value="POLIOMYELITIS" selected>Poliomyelitis</option><option value="SMALLPOX">Smallpox</option><option value="MEASLES">Measles</option><option value="WHOOPING COUGH [PERTUSSIS]">Pertussis</option><option value="MUMPS">Mumps</option><option value="RUBELLA">Rubella</option></select></div>
+<div id="typlot"></div>
+<div class="ty-ruler" id="ty-pick" role="group" aria-label="Select period"><button type="button" data-value="0">S1</button><button type="button" data-value="1">S2</button><button type="button" data-value="2">S3</button><button type="button" data-value="3">S4</button><button type="button" data-value="4">S5</button><button type="button" data-value="5">S6</button><button type="button" data-value="6">S7</button></div>
+<p id="tyread" aria-live="polite"></p>
+<p class="source">Each plotted value is the mean weekly count in a window of at most 13 weeks contained within one JT3D segment. Calendar years are approximate. The vertical scale depends on the selected series. Both methods estimate the boundaries from the complete tensor, so the partitions remain fixed across regional and disease selections.</p>
+</div>
+<div class="reading prose">
+<h3 id="history-notes">Segment-specific statistics and historical context</h3>
+<p>The regime labels are retrospective interpretations based on segment statistics and historical records. Only the reported case counts enter the segmentation model. Changes in health policy, reporting practices and surveillance technology provide historical context. Temporal correspondence alone does not establish a causal relationship.</p>
+</div>
+<ol class="reading epochs">
+<li id="stage1"><span>S1</span><b>Baseline</b>
+<div>Reported case counts at the beginning of the observation period establish a reference for subsequent changes in mean levels.</div></li>
+<li id="stage2"><span>S2</span><b>Polio period</b>
+<div>The relative mean of reported poliomyelitis cases in Puerto Rico increases during the period associated with the polio epidemics of the early 1950s.</div></li>
+<li id="stage3"><span>S3</span><b>Reporting system changes</b>
+<div>The cross-disease correlation structure changes in California. Differences in the implementation of Medicare and Medicaid after 1965 may have affected healthcare use and the completeness of reporting.</div></li>
+<li id="stage4"><span>S4</span><b>Changes in routine vaccination</b>
+<div>The relative mean of reported smallpox cases in Texas approaches zero. This period coincides with the discontinuation of routine smallpox vaccination in the US in 1971–72.</div></li>
+<li id="stage5"><span>S5</span><b>Changes in correlation structure</b>
+<div>Denser off-diagonal blocks in several regional matrices indicate changes in the dependence structure of reported counts across diseases.</div></li>
+<li id="stage6"><span>S6</span><b>Stabilization</b>
+<div>The means and variances of reported counts for the principal monitored diseases remain low and relatively stable across several representative regions.</div></li>
+<li id="stage7"><span>S7</span><b>Digital surveillance</b>
+<div>Utah exhibits a more complex cross-disease correlation structure from approximately 2006 onward. This period coincides with wider implementation of the National Electronic Disease Surveillance System (NEDSS) and electronic laboratory reporting.</div></li>
+</ol>
+<figure class="paper-figure wide" id="fig-20">
+<a href="assets/figures/fig-20.png" data-figure="20" class="photo" aria-label="Enlarge Fig. 20 · Mean profiles and cross-disease correlations in Project Tycho"><img loading="lazy" decoding="async" width="2800" height="2006" src="assets/figures/fig-20.png" alt="Fig. 20 · Mean profiles and cross-disease correlations in Project Tycho"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 20 · Mean profiles and cross-disease correlations in Project Tycho</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-20.pdf">Source PDF ↗</a></div>Rows represent Puerto Rico, California, Texas and Utah. Radar plots summarize normalized means for ten diseases exhibiting substantial variation. The matrices include all 36 diseases.</figcaption>
+</figure>
+</section>
+<section class="chapter" id="robustness" aria-labelledby="robustness-title">
+<div class="section-title">
+<div class="kicker">06  ·  Robustness analysis</div>
+<h2 id="robustness-title">Robustness to temporal misalignment</h2></div>
+
+<div class="reading prose">
+<p>Two controlled experiments assess the sensitivity of joint segmentation to temporal misalignment. Each synthetic tensor comprises ten instances, ten variables per instance and 10,000 time steps. The nominal change points are fixed at 2,000, 4,000, 6,000 and 8,000. Each setting is evaluated over 20 independent trials with K = 4 and λ = 10. Localization accuracy is measured relative to the unshifted boundaries.</p>
+<h3 id="jitter">Instance-wise random jitter and subgroup-level systematic offsets</h3>
+<p>In the random jitter experiment, each change point of each instance is perturbed independently by an integer offset δ drawn uniformly from {−d, …, d}. In the systematic offset experiment, one subgroup retains the nominal boundaries and the other receives a fixed delay Δ at every change point. Both the jitter radius d and the delay Δ vary from 0 to 0.10T in steps of 0.01T.</p>
+</div>
+<div class="wide twins">
+<figure class="paper-figure" id="fig-21">
+<a href="assets/figures/fig-21.png" data-figure="21" class="photo" aria-label="Enlarge Fig. 21 · Instance-wise random jitter"><img loading="lazy" decoding="async" width="1900" height="1096" src="assets/figures/fig-21.png" alt="Fig. 21 · Instance-wise random jitter"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 21 · Instance-wise random jitter</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-21.pdf">Source PDF ↗</a></div>The horizontal axis gives the jitter radius as a percentage of sequence length. Blue and red curves show mean F1 (left axis) and MAE (right axis), respectively. Error bars indicate 95% confidence intervals.</figcaption>
+</figure>
+<figure class="paper-figure" id="fig-22">
+<a href="assets/figures/fig-22.png" data-figure="22" class="photo" aria-label="Enlarge Fig. 22 · Systematic temporal offsets between subgroups"><img loading="lazy" decoding="async" width="1900" height="1124" src="assets/figures/fig-22.png" alt="Fig. 22 · Systematic temporal offsets between subgroups"><span aria-hidden="true">⤢</span></a>
+<figcaption>
+<div class="fighead"><b>Fig. 22 · Systematic temporal offsets between subgroups</b><a class="pdf" target="_blank" rel="noopener" href="assets/originals/fig-22.pdf">Source PDF ↗</a></div>The ratio of unshifted to delayed instances ranges from 5:5 to 9:1. Solid and dashed lines represent mean F1 and MAE, respectively. Error bars indicate 95% confidence intervals.</figcaption>
+</figure>
+</div>
+<div class="medium experiment stress" id="stress">
+        <div class="control-row">
+          <div class="switch" id="shift" role="group" aria-label="Misalignment type"><button type="button" data-value="jitter" aria-pressed="true">Random jitter</button><button type="button" data-value="group" aria-pressed="false">Subgroup delay</button></div>
+          <label id="ratio-row" hidden>Unshifted / delayed <select id="split"><option>5/5</option><option>6/4</option><option>7/3</option><option>8/2</option><option>9/1</option></select></label>
+        </div>
+        <div class="stress-plot" id="stress-plot"></div>
+        <div class="slide"><label id="offset-label" for="offset">Jitter radius</label><input id="offset" type="range" min="0" max="10" value="4" step="1"><output id="percent" for="offset">4% T</output></div>
+        <div class="values" aria-live="polite"><span>F1 <strong id="f1"></strong></span><span>MAE <strong id="mae"></strong></span></div>
+        <p id="robust-note"></p>
+        <p class="source">The curve represents the mean F1 score over 20 trials at each offset. The reported F1 and MAE values correspond to the selected offset. Figures 21 and 22 include the 95% confidence intervals.</p>
+        </div>
+<div class="reading prose">
+<h3 id="limits">Subgroup size and the limits of a common partition</h3>
+<p>Increasing the jitter radius from 0.04T to 0.10T reduced mean F1 from 0.8875 to 0.4125. At a systematic delay of Δ = 0.10T, mean F1 was 1.0000 for a 9:1 ratio of unshifted to delayed instances and 0.7000 for a 5:5 ratio. A dominant subgroup tends to determine the estimated change points. Persistent offsets between comparably sized subgroups can limit the ability of a single partition to represent both trajectories.</p>
+<h3 id="conclusion">Conclusions and future work</h3>
+<p>JT3D estimates shared change points in third-order tensor time series while preserving the mean and covariance structure of individual instances within each segment. The experiments support joint segmentation when a common temporal pattern dominates. Systems with persistent timing differences between comparably sized subgroups may require hierarchical modeling or subgroup-specific segmentation.</p>
+<p>Future work will investigate dimensionality reduction and structured covariance models to reduce the cost of high-dimensional inference. Further extensions include quantifying the contribution of each variable and instance to individual change points, incorporating spatial dependence, and developing nonparametric models for bursty, heavy-tailed and nonstationary regimes.</p>
+</div>
+</section>
+<section class="chapter" id="citation" aria-labelledby="citation-title">
+      <div class="section-title">
+<div class="kicker">Citation</div>
+<h2 id="citation-title">BibTeX</h2></div>
+      <div class="medium">
+        <div class="publication"><span>Received<b>2025.10.19</b></span><span>Revised<b>2026.03.03</b></span><span>Accepted<b>2026.03.24</b></span><span>Online<b>2026.03.25</b></span></div>
+<div class="citation-block">
+          <div class="citation-head">
+            <a href="https://doi.org/10.1016/j.neucom.2026.133453">Neurocomputing 682 (2026) 133453 <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+            <button id="copy"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M14 6V3H3v11h3"/></svg><span>Copy</span></button>
+            <a download href="jt3d.bib"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>.bib</a>
+          </div>
+          <pre id="bib">@article{LiWang2026JT3D,
+  author  = {Li, Zezhong and Wang, Ling},
+  title   = {{JT3D}: Joint temporal segmentation for common pattern discovery in {3D} tensor time series via segmented {Gaussian} modeling and information-gain},
+  journal = {Neurocomputing},
+  volume  = {682},
+  pages   = {133453},
+  year    = {2026},
+  doi     = {10.1016/j.neucom.2026.133453},
+  url     = {https://doi.org/10.1016/j.neucom.2026.133453}
+}</pre>
+          <span class="sr-only" id="copy-note" role="status"></span>
+        </div>
+        <p class="data">Research data are available from the authors upon request. <a href="mailto:lizz1998@tju.edu.cn?subject=JT3D%20data%20request"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg> lizz1998@tju.edu.cn</a></p>
+      </div>
+    </section>
+  </main>
+  <footer><a href="https://lzz19980125.github.io/">Zezhong Li <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+<a href="#top">Back to top <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8 8 8m-8-8v16"/></svg></a></footer>
+  <dialog id="lightbox" aria-label="Original figure">
+    <form method="dialog"><strong id="lightbox-title"></strong><button type="button" id="zoom">Zoom</button><a id="original" target="_blank" rel="noopener">PDF ↗</a><a id="full" target="_blank" rel="noopener">Full size<svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button aria-label="Close"><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
+    <div id="viewport"><img id="large" alt=""></div>
+    <div class="turn"><button id="backfig">← Previous</button><span id="page-num" aria-live="polite"></span><button id="nextfig">Next →</button></div>
+  </dialog>
+</body>
+</html>
